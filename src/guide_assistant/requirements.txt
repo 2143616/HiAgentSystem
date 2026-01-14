@@ -1,0 +1,23 @@
+# 完全复现kb_chat接口所需的依赖
+fastapi>=0.68.0
+langchain>=0.1.0
+langchain-community>=0.1.0
+langchain-openai>=0.1.0
+openai>=1.0.0
+pydantic>=2.0.0
+sse-starlette>=1.0.0
+uuid>=1.30
+uvicorn>=0.15.0
+requests>=2.25.0
+
+# 可选的LLM提供商依赖（根据需要安装）
+# langchain-anthropic>=0.1.0
+# langchain-google-genai>=0.1.0
+
+# Milvus向量数据库依赖
+pymilvus>=2.4.0
+
+# 嵌入模型相关依赖
+sentence-transformers>=2.2.0
+transformers>=4.30.0
+torch>=1.13.0

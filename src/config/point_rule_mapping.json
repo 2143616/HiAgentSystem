@@ -1,0 +1,15 @@
+{
+  "rules": [
+    { "id": "empty", "display": "空值检查", "keywords": ["空值检查"], "count": 2 },
+    { "id": "required", "display": "必填检查", "keywords": ["必填检查"], "count": 2 },
+    { "id": "type", "display": "数据类型检查", "keywords": ["数据类型检查", "字段类型检查"], "count": 2 },
+    { "id": "format", "display": "数据格式检查", "keywords": ["数据格式检查", "格式检查"], "count": 2 },
+    { "id": "missing_field", "display": "字段缺失检查", "keywords": ["字段缺失检查"], "count": 2 },
+    { "id": "special_chars", "display": "特殊字符检查", "keywords": ["特殊字符检查"], "count": 2 },
+    { "id": "invalid_value", "display": "无效值检查", "keywords": ["无效值检查"], "count": 2 },
+    { "id": "enum", "display": "枚举值检查", "keywords": ["枚举值检查"], "count": 2 },
+    { "id": "range", "display": "数值边界检查", "keywords": ["数值边界检查"], "count": 6 },
+    { "id": "length", "display": "字符串长度检查", "keywords": ["字符串长度检查", "长度检查", "长度校验"], "count": 3 }
+  ]
+}
+

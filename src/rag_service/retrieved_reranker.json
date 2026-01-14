@@ -1,0 +1,209 @@
+{
+  "query": "检索“数据模型管理/新增目录”的功能需求说明、该功能相关的测试案例作为参考示例。用于生成测试用例。\\n测试点：选择一个已存在的根节点作为上级节点，在该根节点下新增子目录，并输入唯一名称，验证能否成功新增。",
+  "collections": [
+    "TestDemandListContent_testCaseEval1",
+    "TestCase_test_1119"
+  ],
+  "results": [
+    {
+      "rank": 1,
+      "text": "功能模块/功能点：/功能需求说明/数据模型管理/新增目录 | 功能描述：数据模型目录用于管理不同类型数据模型，目录栏点击新增按钮，输入新增信息后点击确定即可创建新的数据模型目录。支持创建根目录，也支持在叶子节点目录下创建目录。\n开始没有任何节点新增目录字段描述说明\n选择某个上级节点时新增目录字段描述说明\n1、点击“新增”目录按钮，弹出新增目录页面，输入必输项，点击“确定”按钮，系统提示：新增成功！点击“取消”按钮，关闭弹框。\n2、同级目录名称不允许重名。",
+      "similarity_score": 0.03154495730996132,
+      "rerank_score": 3.8983755111694336,
+      "metadata": {
+        "chunk_text": "数据模型目录用于管理不同类型数据模型，目录栏点击新增按钮，输入新增信息后点击确定即可创建新的数据模型目录。支持创建根目录，也支持在叶子节点目录下创建目录。\n开始没有任何节点新增目录字段描述说明\n选择某个上级节点时新增目录字段描述说明\n1、点击“新增”目录按钮，弹出新增目录页面，输入必输项，点击“确定”按钮，系统提示：新增成功！点击“取消”按钮，关闭弹框。\n2、同级目录名称不允许重名。",
+        "image_description": "",
+        "created_time": "2025-12-02 13:49:58",
+        "updated_time": "2025-12-02 13:49:59",
+        "source": "/home/cv_team/public/TestAgentDev/data/processed/required/chunks/demand_chunks_数据管理平台需求规格说明书V0.20250717.json",
+        "data_id": 12,
+        "demand_list_id": "eb5644634b714a168a44c19e0aadb04c",
+        "demand_name": "新增目录",
+        "name_path": "/功能需求说明/数据模型管理/新增目录",
+        "source_type": "demand_chunks",
+        "target_collection": "TestDemandListContent_testCaseEval1",
+        "source_collection": "TestDemandListContent_testCaseEval1"
+      }
+    },
+    {
+      "rank": 2,
+      "text": "功能模块/功能点：/操作指南/数据模型管理/新增数据模型目录 | 功能描述：点击【数据管理】一级菜单，选择【数据模型管理】二级菜单，进入数据模型管理页面。点击【新增】按钮，输入目录名称后，点击【确定】按钮，系统提示：新增成功！同级目录名称不允许重名。新增同级目录重名时，系统提示：当前目录名称已存在新增的目录信息展示在目录列表中。",
+      "similarity_score": 0.016129031777381897,
+      "rerank_score": 3.3894360065460205,
+      "metadata": {
+        "chunk_text": "点击【数据管理】一级菜单，选择【数据模型管理】二级菜单，进入数据模型管理页面。点击【新增】按钮，输入目录名称后，点击【确定】按钮，系统提示：新增成功！同级目录名称不允许重名。新增同级目录重名时，系统提示：当前目录名称已存在新增的目录信息展示在目录列表中。",
+        "image_description": "",
+        "created_time": "2025-12-02 16:58:31",
+        "updated_time": "2025-12-02 16:58:31",
+        "source": "/home/cv_team/public/TestAgentDev/data/processed/required/chunks/demand_chunks_京北方盘庚测试云-数据管理平台操作手册V4.6.2.json",
+        "data_id": 6,
+        "demand_list_id": "a6cc9a9a89044f248f9bd65e7d8ca3a9",
+        "demand_name": "新增数据模型目录",
+        "name_path": "/操作指南/数据模型管理/新增数据模型目录",
+        "source_type": "demand_chunks",
+        "target_collection": "TestDemandListContent_testCaseEval1",
+        "source_collection": "TestDemandListContent_testCaseEval1"
+      }
+    },
+    {
+      "rank": 3,
+      "text": "功能模块/功能点：/功能需求说明/数据模型管理/新增目录 | 功能描述：{\"要素名称\": \"节点名称\", \"类型\": \"字符\", \"字段长度\": \"30\", \"必填\": \"是\", \"备注\": \"\"}\n{\"要素名称\": \"上级节点\", \"类型\": \"字符\", \"字段长度\": \"30\", \"必填\": \"反显当前节点名称\", \"备注\": \"选择在某节点中新增子节点，上级节点就显示该节点名称。提供是和否单项选择，选择“是”，该节点创建为一级节点，选择“否”该节点创建该上级节点的子节点\"}\n{\"要素名称\": \"新增到根节点\", \"类型\": \"单选框\", \"字段长度\": \"20\", \"必填\": \"是\", \"备注\": \"\"}\n{\"要素名称\": \"描述\", \"类型\": \"字符\", \"字段长度\": \"255\", \"必填\": \"否\", \"备注\": \"\"}",
+      "similarity_score": 0.030886195600032806,
+      "rerank_score": 1.592851161956787,
+      "metadata": {
+        "chunk_text": "{\"要素名称\": \"节点名称\", \"类型\": \"字符\", \"字段长度\": \"30\", \"必填\": \"是\", \"备注\": \"\"}\n{\"要素名称\": \"上级节点\", \"类型\": \"字符\", \"字段长度\": \"30\", \"必填\": \"反显当前节点名称\", \"备注\": \"选择在某节点中新增子节点，上级节点就显示该节点名称。提供是和否单项选择，选择“是”，该节点创建为一级节点，选择“否”该节点创建该上级节点的子节点\"}\n{\"要素名称\": \"新增到根节点\", \"类型\": \"单选框\", \"字段长度\": \"20\", \"必填\": \"是\", \"备注\": \"\"}\n{\"要素名称\": \"描述\", \"类型\": \"字符\", \"字段长度\": \"255\", \"必填\": \"否\", \"备注\": \"\"}",
+        "image_description": "",
+        "created_time": "2025-12-02 13:49:58",
+        "updated_time": "2025-12-02 13:49:59",
+        "source": "/home/cv_team/public/TestAgentDev/data/processed/required/chunks/demand_chunks_数据管理平台需求规格说明书V0.20250717.json",
+        "data_id": 17,
+        "demand_list_id": "eb5644634b714a168a44c19e0aadb04c",
+        "demand_name": "新增目录",
+        "name_path": "/功能需求说明/数据模型管理/新增目录",
+        "source_type": "demand_chunks",
+        "target_collection": "TestDemandListContent_testCaseEval1",
+        "source_collection": "TestDemandListContent_testCaseEval1"
+      }
+    },
+    {
+      "rank": 4,
+      "text": "功能模块/功能点：/操作指南/数据模型管理/编辑数据模型目录 | 功能描述：点击【编辑】目录按钮，进入编辑目录页面，编辑目录信息，点击“确定”按钮，更新成功，系统提示：编辑成功！并刷新目录列表。编辑失败，提示失败原因。同级目录名称不允许重名，系统提示：当前目录名称已存在。",
+      "similarity_score": 0.01587301678955555,
+      "rerank_score": 0.5781317949295044,
+      "metadata": {
+        "chunk_text": "点击【编辑】目录按钮，进入编辑目录页面，编辑目录信息，点击“确定”按钮，更新成功，系统提示：编辑成功！并刷新目录列表。编辑失败，提示失败原因。同级目录名称不允许重名，系统提示：当前目录名称已存在。",
+        "image_description": "",
+        "created_time": "2025-12-02 16:58:31",
+        "updated_time": "2025-12-02 16:58:31",
+        "source": "/home/cv_team/public/TestAgentDev/data/processed/required/chunks/demand_chunks_京北方盘庚测试云-数据管理平台操作手册V4.6.2.json",
+        "data_id": 8,
+        "demand_list_id": "0b59f83c518640c7a4c80333c50d2748",
+        "demand_name": "编辑数据模型目录",
+        "name_path": "/操作指南/数据模型管理/编辑数据模型目录",
+        "source_type": "demand_chunks",
+        "target_collection": "TestDemandListContent_testCaseEval1",
+        "source_collection": "TestDemandListContent_testCaseEval1"
+      }
+    },
+    {
+      "rank": 5,
+      "text": "测试点名称：选择在某节点中新增子节点，上级节点就显示该节点名称，上级节点名称限制30字。 | 用例名称：新增子节点，上级节点显示该节点名称，节点名称30 | 步骤名称：选择在某节点中新增子节点，检查上级节点显示 | 步骤描述：1.管理员权限账号进入登录平台，点击进入【数据管理平台】-【数据集管理】页面\n2.在可见目录中新增一个目录\n3.检查【上级节点】是否显示所选中的节点名称 | 预期结果：【上级节点】显示正确",
+      "similarity_score": 0.016129031777381897,
+      "rerank_score": 0.3449079692363739,
+      "metadata": {
+        "case_name": "新增子节点，上级节点显示该节点名称，节点名称30",
+        "step_name": "选择在某节点中新增子节点，检查上级节点显示",
+        "step_description": "1.管理员权限账号进入登录平台，点击进入【数据管理平台】-【数据集管理】页面\n2.在可见目录中新增一个目录\n3.检查【上级节点】是否显示所选中的节点名称",
+        "step_result": "【上级节点】显示正确",
+        "point_name": "选择在某节点中新增子节点，上级节点就显示该节点名称，上级节点名称限制30字。",
+        "created_time": "2025-11-20 14:30:43",
+        "updatad_time": "2025-11-20 14:30:43",
+        "source": "/home/cv_team/public/TestAgentDev/data/raw/testcases/merged_testcases.xlsx",
+        "row_id": 738,
+        "source_type": "testcase",
+        "updated_time": "2025-11-20 14:31:41",
+        "source_collection": "TestCase_test_1119"
+      }
+    },
+    {
+      "rank": 6,
+      "text": "测试点名称：成功新增目录 | 用例名称：成功新增目录 | 步骤名称：进入数据服务中心 | 步骤描述：进入数据服务中心 | 预期结果：成功进入数据服务中心",
+      "similarity_score": 0.016129031777381897,
+      "rerank_score": -0.2850908041000366,
+      "metadata": {
+        "case_name": "成功新增目录",
+        "step_name": "进入数据服务中心",
+        "step_description": "进入数据服务中心",
+        "step_result": "成功进入数据服务中心",
+        "point_name": "成功新增目录",
+        "created_time": "2025-11-20 14:30:43",
+        "updatad_time": "2025-11-20 14:30:43",
+        "source": "/home/cv_team/public/TestAgentDev/data/raw/testcases/merged_testcases.xlsx",
+        "row_id": 584,
+        "source_type": "testcase",
+        "updated_time": "2025-11-20 14:31:41",
+        "source_collection": "TestCase_test_1119"
+      }
+    },
+    {
+      "rank": 7,
+      "text": "功能模块/功能点：/功能需求说明/数据模型管理/删除目录 | 功能描述：用于删除数据模型的目录信息。选择目录后点击删除按钮，确认删除后，将目录从列表删除。\n无\n1、目录下有叶子节点，不允许删除，系统提示：该目录下有子目录，不允许删除！\n2、节点下已经有数据，不允许删除，系统提示：该目录下存在数据，不允许删除！",
+      "similarity_score": 0.016129031777381897,
+      "rerank_score": -0.47548049688339233,
+      "metadata": {
+        "chunk_text": "用于删除数据模型的目录信息。选择目录后点击删除按钮，确认删除后，将目录从列表删除。\n无\n1、目录下有叶子节点，不允许删除，系统提示：该目录下有子目录，不允许删除！\n2、节点下已经有数据，不允许删除，系统提示：该目录下存在数据，不允许删除！",
+        "image_description": "",
+        "created_time": "2025-12-02 13:49:58",
+        "updated_time": "2025-12-02 13:49:59",
+        "source": "/home/cv_team/public/TestAgentDev/data/processed/required/chunks/demand_chunks_数据管理平台需求规格说明书V0.20250717.json",
+        "data_id": 21,
+        "demand_list_id": "654cae60df7d4599a08c8af573675d4b",
+        "demand_name": "删除目录",
+        "name_path": "/功能需求说明/数据模型管理/删除目录",
+        "source_type": "demand_chunks",
+        "target_collection": "TestDemandListContent_testCaseEval1",
+        "source_collection": "TestDemandListContent_testCaseEval1"
+      }
+    },
+    {
+      "rank": 8,
+      "text": "测试点名称：选择在某节点中新增子节点，上级节点就显示该节点名称 | 用例名称：分别选择在一、二、三节点中新增子节点，上级节点就显示该节点名称 | 步骤名称：进入数据服务中心 | 步骤描述：进入数据服务中心 | 预期结果：成功",
+      "similarity_score": 0.03067915514111519,
+      "rerank_score": -1.1975948810577393,
+      "metadata": {
+        "case_name": "分别选择在一、二、三节点中新增子节点，上级节点就显示该节点名称",
+        "step_name": "进入数据服务中心",
+        "step_description": "进入数据服务中心",
+        "step_result": "成功",
+        "point_name": "选择在某节点中新增子节点，上级节点就显示该节点名称",
+        "created_time": "2025-11-20 14:30:43",
+        "updatad_time": "2025-11-20 14:30:43",
+        "source": "/home/cv_team/public/TestAgentDev/data/raw/testcases/merged_testcases.xlsx",
+        "row_id": 1761,
+        "source_type": "testcase",
+        "updated_time": "2025-11-20 14:31:41",
+        "source_collection": "TestCase_test_1119"
+      }
+    },
+    {
+      "rank": 9,
+      "text": "用例名称：提供是和否单项选择，选择“是”，该节点创建为一级节点，选择“否”该节点创建该上级节点的子节点 | 步骤名称：新增根节点选项 | 步骤描述：提供是和否单项选择，选择“是”，该节点创建为一级节点，选择“否”该节点创建该上级节点的子节点并填写好节点名称点击确定 | 预期结果：分别尝试点击“是”和“否”后正确根据选择创建一级节点或上级节点的子节点",
+      "similarity_score": 0.016393441706895828,
+      "rerank_score": -2.316877841949463,
+      "metadata": {
+        "case_name": "提供是和否单项选择，选择“是”，该节点创建为一级节点，选择“否”该节点创建该上级节点的子节点",
+        "step_name": "新增根节点选项",
+        "step_description": "提供是和否单项选择，选择“是”，该节点创建为一级节点，选择“否”该节点创建该上级节点的子节点并填写好节点名称点击确定",
+        "step_result": "分别尝试点击“是”和“否”后正确根据选择创建一级节点或上级节点的子节点",
+        "point_name": "",
+        "created_time": "2025-11-20 14:30:43",
+        "updatad_time": "2025-11-20 14:30:43",
+        "source": "/home/cv_team/public/TestAgentDev/data/raw/testcases/merged_testcases.xlsx",
+        "row_id": 1760,
+        "source_type": "testcase",
+        "updated_time": "2025-11-20 14:31:41",
+        "source_collection": "TestCase_test_1119"
+      }
+    },
+    {
+      "rank": 10,
+      "text": "功能模块/功能点：/操作指南/数据集管理/数据集数据使用/测试管理使用数据 | 功能描述：点击【测试管理】一级菜单，选择【测试用例管理】二级菜单，新增/编辑用例时可以展开用例步骤区域的步骤名称，在执行数据所在行，点击【选择】按钮，选择某个数据集，选中数据集中的某个数据，点击【取值】按钮，即可使用数据集中的数据。",
+      "similarity_score": 0.02991071343421936,
+      "rerank_score": -3.1662895679473877,
+      "metadata": {
+        "chunk_text": "点击【测试管理】一级菜单，选择【测试用例管理】二级菜单，新增/编辑用例时可以展开用例步骤区域的步骤名称，在执行数据所在行，点击【选择】按钮，选择某个数据集，选中数据集中的某个数据，点击【取值】按钮，即可使用数据集中的数据。",
+        "image_description": "",
+        "created_time": "2025-12-02 16:58:31",
+        "updated_time": "2025-12-02 16:58:31",
+        "source": "/home/cv_team/public/TestAgentDev/data/processed/required/chunks/demand_chunks_京北方盘庚测试云-数据管理平台操作手册V4.6.2.json",
+        "data_id": 39,
+        "demand_list_id": "5c51b36a19f443e8b3ed0b5a7303422c",
+        "demand_name": "测试管理使用数据",
+        "name_path": "/操作指南/数据集管理/数据集数据使用/测试管理使用数据",
+        "source_type": "demand_chunks",
+        "target_collection": "TestDemandListContent_testCaseEval1",
+        "source_collection": "TestDemandListContent_testCaseEval1"
+      }
+    }
+  ]
+}
