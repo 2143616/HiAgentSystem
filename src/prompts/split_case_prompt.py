@@ -16,6 +16,43 @@ Here is the action space:
 """
 
 
+def get_nav_schema(device="web"):
+    if device=="web":
+        action_space = ["INPUT","CLICK","SELECT","HOVER","WAIT","KEYBOARD","SCROLL","GET_CAPTCHA","ASSERTION_ICON","ASSERTION_TEXT","OPEN_URL"]
+    else:
+        action_space = ["TAP","PRESS","INPUT","KEYBOARD","API_CALL","SWIPE","SWIPE_UNTIL_FIND","WAIT","GET_CAPTCHA","ASSERTION_ICON","ASSERTION_TEXT"]
+
+    NAV_SCHEMA = {
+        "type": "object",
+        "properties": {
+            "user_summary": {"type": "string", "description": "用一句话中文总结用户需求"},
+            "list": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "num": {"type": "integer", "description": "步骤序号，从1开始递增，禁止重复"},
+                        "description": {"type": "string", "description": "步骤描述，中文"},
+                        "action": {
+                            "type": "string",
+                            "enum": action_space
+                        },
+                        "variableName": {"type": "string", "nullable": True},
+                        "variableValue": {"type": "string", "nullable": True},
+                        "element": {"type": "boolean"},
+                        "expected_res": {"type": "string"}
+                    },
+                "required": ["num", "action", "description", "variableName", "variableValue", "element", "expected_res"],
+                "additionalProperties": False
+                }
+            }
+        },
+        "required": ["user_summary", "list"],
+        "additionalProperties": False
+    }
+    return NAV_SCHEMA
+
+
 NAV_FORMAT =  """
 Here is output format:
 ```json

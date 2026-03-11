@@ -65,19 +65,13 @@ embed_url = ollama_embed_service_config.get("embed_url", "")
 embed_model = ollama_embed_service_config.get("embed_model", "")
 
 # Rerank相关导入
-try:
-    from transformers import AutoTokenizer, AutoModelForSequenceClassification
-    import torch
-    RERANK_AVAILABLE = True
-    RERANK_IMPORT_ERROR = None
-    # 使用根logger记录全局信息
-    logger = LogManager.get_logger("RAG_Global")
-    logger.info("Rerank功能可用：transformers和torch已导入")
-except ImportError as e:
-    RERANK_AVAILABLE = False
-    RERANK_IMPORT_ERROR = str(e)
-    logger = LogManager.get_logger("RAG_Global")
-    logger.warning(f"Rerank功能不可用：{e}")
+AutoTokenizer = None
+AutoModelForSequenceClassification = None
+torch = None
+RERANK_AVAILABLE = True
+RERANK_IMPORT_ERROR = None
+logger = LogManager.get_logger("RAG_Global")
+logger.info("Rerank默认按服务模式运行，不依赖torch本地安装")
     
 def check_rerank_dependencies() -> Dict[str, Any]:
     """
@@ -2385,6 +2379,24 @@ class RAGCoreService:
             self.logger.info("Rerank功能未启用，跳过模型加载")
             return
         
+        # 仅在使用本地模型时加载 transformers/torch 依赖
+        global AutoTokenizer, AutoModelForSequenceClassification, torch, RERANK_AVAILABLE, RERANK_IMPORT_ERROR
+        if AutoTokenizer is None or AutoModelForSequenceClassification is None or torch is None:
+            try:
+                from transformers import AutoTokenizer as _AutoTokenizer, AutoModelForSequenceClassification as _AutoModelForSequenceClassification
+                import torch as _torch
+                AutoTokenizer = _AutoTokenizer
+                AutoModelForSequenceClassification = _AutoModelForSequenceClassification
+                torch = _torch
+                RERANK_AVAILABLE = True
+                RERANK_IMPORT_ERROR = None
+            except ImportError as e:
+                RERANK_AVAILABLE = False
+                RERANK_IMPORT_ERROR = str(e)
+                self.rerank_available = False
+                self.logger.warning(f"本地Rerank依赖不可用，跳过本地模型加载: {e}")
+                return
+        
         # 验证配置
         validation_result = validate_rerank_config()
         if not validation_result["is_valid"]:
@@ -2425,7 +2437,7 @@ class RAGCoreService:
             )
             
             # GPU优化
-            if RERANK_CONFIG.get("use_gpu", True) and torch.cuda.is_available():
+            if RERANK_CONFIG.get("use_gpu", True) and torch is not None and torch.cuda.is_available():
                 self.logger.info("检测到GPU，将模型移至GPU")
                 self.rerank_model = self.rerank_model.cuda()
                 self.rerank_device = "cuda"
@@ -2545,7 +2557,8 @@ class RAGCoreService:
                 self.logger.info("使用本地Rerank服务评分候选项")
                 rerank_scores = self.rerank_service.rerank(enhanced_query, docs_for_service)
             else:
-                # 分批处理
+                if torch is None:
+                    return candidates[:RERANK_CONFIG.get("top_k_after_rerank", 5)]
                 batch_count = (len(pairs) + batch_size - 1) // batch_size
                 
                 for i in range(0, len(pairs), batch_size):
@@ -2750,7 +2763,7 @@ class RAGCoreService:
                     rerank_info["model_info"] = {
                         "parameter_count": param_count,
                         "device": getattr(self, 'rerank_device', 'cpu'),
-                        "gpu_available": torch.cuda.is_available() if RERANK_AVAILABLE else False
+                        "gpu_available": torch.cuda.is_available() if torch is not None else False
                     }
                 
                 stats["rerank"] = rerank_info

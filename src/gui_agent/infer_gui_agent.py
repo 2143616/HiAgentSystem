@@ -42,7 +42,8 @@ class GUI_Agent:
         try:
             self.file_path = config['FILE_SERVICE']['base_dir']
             self.logger.debug(f"load file_path: {self.file_path}") 
-            self.ocr_server = config['GUI']['ocr_server']
+            #self.ocr_server = config['GUI']['ocr_server'].rstrip("/") + "/v2/models/ocr/infer"
+            self.ocr_server = config['GUI']['gui_actor_server'].rstrip("/") + "/test_agent/v1/ocr_infer"
             self.icon_detect_server = config['GUI']['gui_actor_server'].rstrip("/") + "/test_agent/v1/yolo_infer"
             self.gui_actor_server = config['GUI']['gui_actor_server'].rstrip("/") + "/test_agent/v1/gui_actor"
             self.logger.debug(f"load ocr_server: {self.ocr_server}")
@@ -80,15 +81,16 @@ class GUI_Agent:
             ocr_bbox_elem = []
             ocr_start = time.time()
             ocr_res = predict_ocr(image_path, self.ocr_server)                        
-            rec_polys = ocr_res['rec_polys']
-            rec_texts = ocr_res['rec_texts']
-            for idx in range(len(rec_polys)):
-                bbox = rec_polys[idx]
-                bbox_xyxy = [bbox[0][0]/w, bbox[0][1]/h, bbox[2][0]/w, bbox[2][1]/h]                
-                txt = rec_texts[idx]
-                filtered_string = re.sub(r'[^\u4e00-\u9fffA-Za-z0-9]', '', txt)
-                if filtered_string and len(filtered_string) >= 2:
-                    ocr_bbox_elem.append({'type': 'text', 'bbox': bbox_xyxy, 'interactivity': False, 'content': txt})
+            #rec_polys = ocr_res['rec_polys']
+            #rec_texts = ocr_res['rec_texts']
+            if ocr_res:
+                for res in ocr_res:
+                    bbox = res["box"]                    
+                    bbox_xyxy = [bbox[0][0]/w, bbox[0][1]/h, bbox[2][0]/w, bbox[2][1]/h]                
+                    txt = res["text"]
+                    filtered_string = re.sub(r'[^\u4e00-\u9fffA-Za-z0-9]', '', txt)
+                    if filtered_string and len(filtered_string) >= 2:
+                        ocr_bbox_elem.append({'type': 'text', 'bbox': bbox_xyxy, 'interactivity': False, 'content': txt})
             ocr_time = time.time() - ocr_start
             self.logger.debug(f"ocr infer time: {ocr_time:.2f}s")
         except Exception as e:

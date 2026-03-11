@@ -1,0 +1,1052 @@
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-20 12:07:54,463 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-20 12:10:09,477 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-21 10:27:48,698 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-22 05:08:44,242 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-22 07:37:36,727 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+INFO:     172.17.0.1:60903 - "GET /docs HTTP/1.1" 200 OK
+INFO:     172.17.0.1:60903 - "GET /openapi.json HTTP/1.1" 200 OK
+2026-01-23 08:05:56,234 [DEBUG] TestResultService: test_result_report start mode=0 session_id=f4bdb2d183e84b02ba04c98475ac4e8c user_input_len=19 business_data_len=1 first_json_str_len=232 history_report_len=0
+2026-01-23 08:05:56,236 [DEBUG] root: generate_answer start business_data_len=1 first_json_str_len=232 user_input_len=19
+2026-01-23 08:05:56,236 [DEBUG] root: result_analysis start context_len=1 query_len=19
+2026-01-23 08:05:56,237 [DEBUG] root: llm_generate start model=qwen3vl prompt_len=1009
+2026-01-23 08:06:01,480 [INFO] root: 完整提示词：根据下面 **原始数据**（list格式），结合 **问题**，生成一份 **测试结果分析报告**。严格遵守输出格式要求，填充各个部分的具体内容（报告标题、数据分析内容、质量分析内容、后续改进建议内容）。
+### 【原始数据】 
+[{'json_str': '[{"主键id":1722295,"租户id":"dc9b7ebb77434612b2bf7eb15abe8e09","缺陷密度":6,"登陆帐号":"1750c19e3c124656b6945236649d703a","中文用户名":"测试租户一(tenant1_test1_admin)(tenant1_test1_admin)","缺陷数量":6,"项目id":"b8967b8905674558b22a85163e874c93","有效执行用例数":1}]'}]
+### 【问题】
+wll-test缺陷密度图进行智能分析
+如果提供了原始数据，请基于原始数据进行分析；如果没有原始数据，请直接根据你的知识进行分析。
+---
+
+## 报告要求（必须严格遵守）
+
+1. **自行解析** LIST内的JSON 数组（它们是合法 JSON）。
+2. **如果数据有如下指标，请自行统计**：
+   - 每个负责人的缺陷总数
+   - 严重程度 a/b/c/d/e 分别代表：致命、严重、一般、建议、改进
+   - 状态分布：新建、打开、已修复 等
+   - 整体已修复率、致命+严重缺陷占比
+3. **重点突出**：
+   - 用户 `query` 中提到的任何内容
+4. **不要输出语义重复的内容**
+5. **输出格式**：
+报告标题：[项目-输入描述]测试结果分析报告
+一、数据分析内容
+#目的：客观描述数据事实，进行基本计算和分布统计。
+二、质量分析内容
+#目的：基于数据，解读其背后的质量状况、趋势和风险。
+三、后续改进建议内容
+#目的：针对分析中发现的问题，提出具体、可操作的行动方案。
+#【输出格式要求】
+1、严格使用“一、数据分析内容”、“二、质量分析内容”、“**三、后续改进建议内容”作为一级标题。
+   - 一级标题及其分析内容各出现且只出现一次，重复内容需自动去重
+   - 若发现自己生成了重复段落，应只保留首个版本
+2、关键数据使用**加粗**处理，重要结论可使用项目符号列表。
+3、语言专业、简洁、客观
+请严格按照输出格式输出
+2026-01-23 08:06:01,481 [INFO] root: 完整响应：{"id":"chatcmpl-9b9ca5a5296d4723be0193be0eb62076","choices":[{"finish_reason":"stop","index":0,"logprobs":null,"message":{"content":"{\"content\":\"报告标题：wll-test缺陷密度图测试结果分析报告\\n一、数据分析内容\\n#目的：客观描述数据事实，进行基本计算和分布统计。\\n- 总缺陷数量：**6**\\n- 有效执行用例数：**1**\\n- 缺陷密度：**6.0**（每用例缺陷数）\\n- 负责人（登陆帐号）：1750c19e3c124656b6945236649d703a，对应中文用户名为“测试租户一(tenant1_test1_admin)(tenant1_test1_admin)”，其负责的缺陷总数为 **6**。\\n二、质量分析内容\\n#目的：基于数据，解读其背后的质量状况、趋势和风险。\\n- 当前项目缺陷密度极高（**6.0/用例**），表明测试覆盖或代码质量存在严重风险。\\n- 仅有一个有效执行用例却产生六个缺陷，说明该用例可能未充分覆盖核心逻辑或存在设计问题。\\n- 缺陷严重程度分布未知，无法评估致命/严重问题占比；但高密度暗示潜在高风险问题集中爆发。\\n三、后续改进建议内容\\n#目的：针对分析中发现的问题，提出具体、可操作的行动方案。\\n- 增加测试用例数量与覆盖率，降低单个用例承载的缺陷量；\\n- 对当前唯一有效执行用例进行深度复审与拆分重构；\\n- 建议补充严重程度标签及状态字段以支持更精细的质量评估。\"}","refusal":null,"role":"assistant","annotations":null,"audio":null,"function_call":null,"tool_calls":[],"reasoning_content":null},"stop_reason":null,"token_ids":null}],"created":1769155556,"model":"qwen3vl","object":"chat.completion","service_tier":null,"system_fingerprint":null,"usage":{"completion_tokens":361,"prompt_tokens":641,"total_tokens":1002,"completion_tokens_details":null,"prompt_tokens_details":null},"prompt_logprobs":null,"prompt_token_ids":null,"kv_transfer_params":null}
+2026-01-23 08:06:01,481 [DEBUG] root: llm_usage prompt_tokens=641 completion_tokens=361 total_tokens=1002
+2026-01-23 08:06:01,482 [DEBUG] root: llm_generate done model=qwen3vl cost=5.245s raw_len=561
+2026-01-23 08:06:01,482 [DEBUG] root: llm_generate postprocess done model=qwen3vl total_cost=5.245s out_len=531
+2026-01-23 08:06:01,482 [DEBUG] root: result_analysis done out_len=531
+2026-01-23 08:06:01,482 [INFO] root: 查询完成 (耗时: 5.25s)
+2026-01-23 08:06:01,482 [DEBUG] root: generate_answer done cost=5.247s answer_len=531
+2026-01-23 08:06:01,483 [DEBUG] TestResultService: test_result_report generate_answer done cost=5.247s gen_time=5.247s answer_len=531
+2026-01-23 08:06:01,483 [DEBUG] TestResultService: test_result_report theme_extract done cost=0.001s theme_len=21
+llm_usage prompt_tokens=641 completion_tokens=361 total_tokens=1002
+INFO:     172.17.0.1:53444 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-23 10:22:59,680 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+INFO:     172.17.0.1:62665 - "GET /docs HTTP/1.1" 200 OK
+INFO:     172.17.0.1:62665 - "GET /openapi.json HTTP/1.1" 200 OK
+2026-01-23 10:33:16,787 [DEBUG] TestResultService: test_result_report start mode=0 session_id=f4bdb2d183e84b02ba04c98475ac4e8c user_input_len=19 business_data_len=1 first_json_str_len=232 history_report_len=0
+2026-01-23 10:33:16,787 [DEBUG] root: generate_answer start business_data_len=1 first_json_str_len=232 user_input_len=19
+2026-01-23 10:33:16,788 [DEBUG] root: result_analysis start context_len=1 query_len=19
+2026-01-23 10:33:16,788 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=1009
+2026-01-23 10:33:17,225 [ERROR] root: llm_generate request failed model=qwen25vl cost=0.436s err=Error code: 404 - {'error': {'message': 'The model `qwen25vl` does not exist.', 'type': 'NotFoundError', 'param': None, 'code': 404}}
+Traceback (most recent call last):
+  File "/root/TestAgent/src/test_result_generation/result_generate.py", line 84, in llm_generate
+    completion = self.client.chat.completions.create(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_utils/_utils.py", line 286, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py", line 1147, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1259, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1047, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.NotFoundError: Error code: 404 - {'error': {'message': 'The model `qwen25vl` does not exist.', 'type': 'NotFoundError', 'param': None, 'code': 404}}
+INFO:     172.17.0.1:49814 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-23 10:46:25,121 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+INFO:     172.17.0.1:64533 - "GET /docs HTTP/1.1" 200 OK
+INFO:     172.17.0.1:64533 - "GET /openapi.json HTTP/1.1" 200 OK
+2026-01-23 10:48:57,824 [DEBUG] TestResultService: test_result_report start mode=0 session_id=f4bdb2d183e84b02ba04c98475ac4e8c user_input_len=19 business_data_len=1 first_json_str_len=232 history_report_len=0
+2026-01-23 10:48:57,824 [DEBUG] root: generate_answer start business_data_len=1 first_json_str_len=232 user_input_len=19
+2026-01-23 10:48:57,824 [DEBUG] root: result_analysis start context_len=1 query_len=19
+2026-01-23 10:48:57,825 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=1009
+2026-01-23 10:49:15,917 [INFO] root: 完整提示词：根据下面 **原始数据**（list格式），结合 **问题**，生成一份 **测试结果分析报告**。严格遵守输出格式要求，填充各个部分的具体内容（报告标题、数据分析内容、质量分析内容、后续改进建议内容）。
+### 【原始数据】 
+[{'json_str': '[{"主键id":1722295,"租户id":"dc9b7ebb77434612b2bf7eb15abe8e09","缺陷密度":6,"登陆帐号":"1750c19e3c124656b6945236649d703a","中文用户名":"测试租户一(tenant1_test1_admin)(tenant1_test1_admin)","缺陷数量":6,"项目id":"b8967b8905674558b22a85163e874c93","有效执行用例数":1}]'}]
+### 【问题】
+wll-test缺陷密度图进行智能分析
+如果提供了原始数据，请基于原始数据进行分析；如果没有原始数据，请直接根据你的知识进行分析。
+---
+
+## 报告要求（必须严格遵守）
+
+1. **自行解析** LIST内的JSON 数组（它们是合法 JSON）。
+2. **如果数据有如下指标，请自行统计**：
+   - 每个负责人的缺陷总数
+   - 严重程度 a/b/c/d/e 分别代表：致命、严重、一般、建议、改进
+   - 状态分布：新建、打开、已修复 等
+   - 整体已修复率、致命+严重缺陷占比
+3. **重点突出**：
+   - 用户 `query` 中提到的任何内容
+4. **不要输出语义重复的内容**
+5. **输出格式**：
+报告标题：[项目-输入描述]测试结果分析报告
+一、数据分析内容
+#目的：客观描述数据事实，进行基本计算和分布统计。
+二、质量分析内容
+#目的：基于数据，解读其背后的质量状况、趋势和风险。
+三、后续改进建议内容
+#目的：针对分析中发现的问题，提出具体、可操作的行动方案。
+#【输出格式要求】
+1、严格使用“一、数据分析内容”、“二、质量分析内容”、“**三、后续改进建议内容”作为一级标题。
+   - 一级标题及其分析内容各出现且只出现一次，重复内容需自动去重
+   - 若发现自己生成了重复段落，应只保留首个版本
+2、关键数据使用**加粗**处理，重要结论可使用项目符号列表。
+3、语言专业、简洁、客观
+请严格按照输出格式输出
+2026-01-23 10:49:15,918 [INFO] root: 完整响应：{"id":"chatcmpl-140417d8424246d0ab7de1d3d90f7edb","choices":[{"finish_reason":"stop","index":0,"logprobs":null,"message":{"content":"{\"content\":\"[项目-wll-test缺陷密度图]测试结果分析报告\\n一、数据分析内容\\n#目的：客观描述数据事实，进行基本计算和分布统计。\\n根据提供的数据，我们对wll-test项目的缺陷密度进行了分析。在本次测试中，**测试租户一(tenant1_test1_admin)** 的缺陷密度为**6**。该租户的缺陷数量为6个，有效执行用例数为1个。\\n二、质量分析内容\\n#目的：基于数据解读其背后的质量状况、趋势和风险。\\n从数据分析来看，当前项目的缺陷密度较高（**6个/有效执行用例数**），表明在当前阶段存在一定的质量问题。虽然仅有一个有效执行用例数被记录，但已发现的每个用例平均有6个缺陷。这可能意味着代码或设计可能存在一些问题需要关注。\\n三、后续改进建议内容\\n#目的：针对分析中发现的问题提出具体可操作的行动方案。\\n- **提高代码审查力度**：建议加强代码审查流程以减少潜在问题的发生率；\\n- **优化设计与开发流程**：通过优化设计与开发流程来降低整体的缺陷率；\\n\"}","refusal":null,"role":"assistant","annotations":null,"audio":null,"function_call":null,"tool_calls":[],"reasoning_content":null},"stop_reason":null}],"created":1769165338,"model":"qwen25vl","object":"chat.completion","service_tier":null,"system_fingerprint":null,"usage":{"completion_tokens":260,"prompt_tokens":641,"total_tokens":901,"completion_tokens_details":null,"prompt_tokens_details":null},"prompt_logprobs":null}
+2026-01-23 10:49:15,918 [DEBUG] root: llm_usage prompt_tokens=641 completion_tokens=260 total_tokens=901
+2026-01-23 10:49:15,919 [DEBUG] root: llm_generate done model=qwen25vl cost=18.094s raw_len=455
+2026-01-23 10:49:15,919 [DEBUG] root: llm_generate postprocess done model=qwen25vl total_cost=18.094s out_len=430
+2026-01-23 10:49:15,919 [DEBUG] root: result_analysis done out_len=429
+2026-01-23 10:49:15,919 [INFO] root: 查询完成 (耗时: 18.10s)
+2026-01-23 10:49:15,920 [DEBUG] root: generate_answer done cost=18.095s answer_len=429
+2026-01-23 10:49:15,920 [DEBUG] TestResultService: test_result_report generate_answer done cost=18.096s gen_time=18.095s answer_len=429
+2026-01-23 10:49:15,921 [DEBUG] TestResultService: test_result_report theme_extract done cost=0.001s theme_len=26
+llm_usage prompt_tokens=641 completion_tokens=260 total_tokens=901
+INFO:     172.17.0.1:52673 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-23 11:42:38,888 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-23 11:49:54,479 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+INFO:     172.17.0.1:57531 - "GET /docs HTTP/1.1" 200 OK
+INFO:     172.17.0.1:57531 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     172.17.0.1:56440 - "POST /test_agent/v1/test_result_report HTTP/1.1" 422 Unprocessable Entity
+INFO:     172.17.0.1:61101 - "POST /test_agent/v1/test_result_report HTTP/1.1" 422 Unprocessable Entity
+2026-01-23 12:06:30,362 [DEBUG] TestResultService: test_result_report start mode=0 session_id=f4bdb2d183e84b02ba04c98475ac4e8c user_input_len=19 business_data_len=1 first_json_str_len=232 history_report_len=0
+2026-01-23 12:06:30,363 [DEBUG] root: generate_answer start business_data_len=1 first_json_str_len=232 user_input_len=19
+2026-01-23 12:06:30,363 [DEBUG] root: result_analysis start context_len=1 query_len=19
+2026-01-23 12:06:30,364 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=1009
+2026-01-23 12:06:46,910 [INFO] root: 完整提示词：根据下面 **原始数据**（list格式），结合 **问题**，生成一份 **测试结果分析报告**。严格遵守输出格式要求，填充各个部分的具体内容（报告标题、数据分析内容、质量分析内容、后续改进建议内容）。
+### 【原始数据】 
+[{'json_str': '[{"主键id":1722295,"租户id":"dc9b7ebb77434612b2bf7eb15abe8e09","缺陷密度":6,"登陆帐号":"1750c19e3c124656b6945236649d703a","中文用户名":"测试租户一(tenant1_test1_admin)(tenant1_test1_admin)","缺陷数量":6,"项目id":"b8967b8905674558b22a85163e874c93","有效执行用例数":1}]'}]
+### 【问题】
+wll-test缺陷密度图进行智能分析
+如果提供了原始数据，请基于原始数据进行分析；如果没有原始数据，请直接根据你的知识进行分析。
+---
+
+## 报告要求（必须严格遵守）
+
+1. **自行解析** LIST内的JSON 数组（它们是合法 JSON）。
+2. **如果数据有如下指标，请自行统计**：
+   - 每个负责人的缺陷总数
+   - 严重程度 a/b/c/d/e 分别代表：致命、严重、一般、建议、改进
+   - 状态分布：新建、打开、已修复 等
+   - 整体已修复率、致命+严重缺陷占比
+3. **重点突出**：
+   - 用户 `query` 中提到的任何内容
+4. **不要输出语义重复的内容**
+5. **输出格式**：
+报告标题：[项目-输入描述]测试结果分析报告
+一、数据分析内容
+#目的：客观描述数据事实，进行基本计算和分布统计。
+二、质量分析内容
+#目的：基于数据，解读其背后的质量状况、趋势和风险。
+三、后续改进建议内容
+#目的：针对分析中发现的问题，提出具体、可操作的行动方案。
+#【输出格式要求】
+1、严格使用“一、数据分析内容”、“二、质量分析内容”、“**三、后续改进建议内容”作为一级标题。
+   - 一级标题及其分析内容各出现且只出现一次，重复内容需自动去重
+   - 若发现自己生成了重复段落，应只保留首个版本
+2、关键数据使用**加粗**处理，重要结论可使用项目符号列表。
+3、语言专业、简洁、客观
+请严格按照输出格式输出
+2026-01-23 12:06:46,910 [INFO] root: 完整响应：{"id":"chatcmpl-7d5fa39b57df4a64ad11359a50c45f37","choices":[{"finish_reason":"stop","index":0,"logprobs":null,"message":{"content":"{\"content\":\"[项目-wll-test缺陷密度图]测试结果分析报告\\n一、数据分析内容\\n#目的：客观描述数据事实，进行基本计算和分布统计。\\n根据提供的数据，我们对wll-test项目的缺陷密度进行了分析。在本次测试中，**测试租户一(tenant1_test1_admin)** 的缺陷密度为**6**。该租户的缺陷数量为6个，有效执行用例数为1个。\\n二、质量分析内容\\n#目的：基于数据解读其背后的质量状况、趋势和风险。\\n从数据分析来看，当前项目的缺陷密度较高（**6个/有效执行用例数**），表明在当前阶段存在一定的质量问题。虽然仅有一个有效执行用例数被记录，但已发现的每个用例平均有6个缺陷。这可能意味着代码或设计可能存在一些问题需要关注。\\n三、后续改进建议内容\\n#目的：针对分析中发现的问题提出具体可操作的行动方案。\\n- **提高代码审查力度**：建议加强代码审查流程以减少潜在问题的发生率；\\n- **优化设计与开发流程**：通过优化设计与开发流程来降低整体的缺陷率；\\n\"}","refusal":null,"role":"assistant","annotations":null,"audio":null,"function_call":null,"tool_calls":[],"reasoning_content":null},"stop_reason":null}],"created":1769169990,"model":"qwen25vl","object":"chat.completion","service_tier":null,"system_fingerprint":null,"usage":{"completion_tokens":260,"prompt_tokens":641,"total_tokens":901,"completion_tokens_details":null,"prompt_tokens_details":null},"prompt_logprobs":null}
+2026-01-23 12:06:46,910 [DEBUG] root: llm_usage prompt_tokens=641 completion_tokens=260 total_tokens=901
+2026-01-23 12:06:46,911 [DEBUG] root: llm_generate done model=qwen25vl cost=16.547s raw_len=455
+2026-01-23 12:06:46,911 [DEBUG] root: llm_generate postprocess done model=qwen25vl total_cost=16.547s out_len=430
+2026-01-23 12:06:46,911 [DEBUG] root: result_analysis done out_len=429
+2026-01-23 12:06:46,911 [INFO] root: 查询完成 (耗时: 16.55s)
+2026-01-23 12:06:46,911 [DEBUG] root: generate_answer done cost=16.548s answer_len=429
+2026-01-23 12:06:46,911 [DEBUG] TestResultService: test_result_report generate_answer done cost=16.549s gen_time=16.548s answer_len=429
+2026-01-23 12:06:46,913 [DEBUG] TestResultService: test_result_report theme_extract done cost=0.001s theme_len=26
+llm_usage prompt_tokens=641 completion_tokens=260 total_tokens=901
+INFO:     172.17.0.1:63632 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-26 07:52:45,616 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-26 07:59:56,180 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-01-26 08:30:24,406 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 01:29:57,873 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 01:57:28,223 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 01:59:00,507 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 02:11:29,851 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 02:16:43,562 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 02:19:24,726 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 02:39:30,141 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 06:10:19,027 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 06:18:59,389 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-02-11 07:17:28,302 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 02:48:18,637 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 06:22:20,075 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [1309]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+ERROR:    [Errno 98] error while attempting to bind on address ('0.0.0.0', 20300): address already in use
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [18]
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 06:30:11,974 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [1640]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1640]
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 06:44:25,128 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+2026-03-05 06:48:31,787 [DEBUG] TestResultService: test_result_report start mode=0 session_id=4bc7eb27-28e3-4237-bdab-5e9cc1682d3e user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 06:48:31,787 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 06:48:31,787 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 06:48:31,787 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=930
+2026-03-05 06:48:33,407 [ERROR] root: llm_generate request failed model=qwen25vl cost=1.619s err=Connection error.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 982, in request
+    response = self._client.send(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/TestAgent/src/test_result_generation/result_generate.py", line 84, in llm_generate
+    completion = self.client.chat.completions.create(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_utils/_utils.py", line 286, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py", line 1147, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1259, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1014, in request
+    raise APIConnectionError(request=request) from err
+openai.APIConnectionError: Connection error.
+INFO:     172.17.0.1:59752 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+2026-03-05 06:50:15,150 [DEBUG] TestResultService: test_result_report start mode=0 session_id=f1db9db9-4445-4aed-b57f-caa1ac94fb07 user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 06:50:15,151 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 06:50:15,151 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 06:50:15,151 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=930
+2026-03-05 06:50:16,395 [ERROR] root: llm_generate request failed model=qwen25vl cost=1.244s err=Connection error.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 103, in handle_request
+    return self._connection.handle_request(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/http11.py", line 136, in handle_request
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/http11.py", line 106, in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/http11.py", line 177, in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/http11.py", line 231, in _receive_event
+    raise RemoteProtocolError(msg)
+httpcore.RemoteProtocolError: Server disconnected without sending a response.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 982, in request
+    response = self._client.send(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.RemoteProtocolError: Server disconnected without sending a response.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/TestAgent/src/test_result_generation/result_generate.py", line 84, in llm_generate
+    completion = self.client.chat.completions.create(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_utils/_utils.py", line 286, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py", line 1147, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1259, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1014, in request
+    raise APIConnectionError(request=request) from err
+openai.APIConnectionError: Connection error.
+INFO:     172.17.0.1:60088 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+2026-03-05 06:56:08,789 [DEBUG] TestResultService: test_result_report start mode=0 session_id=f0ca7945-66a9-4819-a130-ee5dfef555ff user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 06:56:08,789 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 06:56:08,789 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 06:56:08,790 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=930
+2026-03-05 06:56:10,241 [ERROR] root: llm_generate request failed model=qwen25vl cost=1.451s err=Connection error.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 982, in request
+    response = self._client.send(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/TestAgent/src/test_result_generation/result_generate.py", line 84, in llm_generate
+    completion = self.client.chat.completions.create(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_utils/_utils.py", line 286, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py", line 1147, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1259, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1014, in request
+    raise APIConnectionError(request=request) from err
+openai.APIConnectionError: Connection error.
+INFO:     172.17.0.1:32824 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+2026-03-05 06:58:12,266 [DEBUG] TestResultService: test_result_report start mode=0 session_id=90c7cb0a-b857-474e-b29e-c4152824e93f user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 06:58:12,266 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 06:58:12,267 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 06:58:12,267 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=930
+2026-03-05 06:58:13,761 [ERROR] root: llm_generate request failed model=qwen25vl cost=1.494s err=Connection error.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 103, in handle_request
+    return self._connection.handle_request(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/http11.py", line 136, in handle_request
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/http11.py", line 106, in handle_request
+    ) = self._receive_response_headers(**kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/http11.py", line 177, in _receive_response_headers
+    event = self._receive_event(timeout=timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/http11.py", line 217, in _receive_event
+    data = self._network_stream.read(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_backends/sync.py", line 126, in read
+    with map_exceptions(exc_map):
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ReadError: [Errno 104] Connection reset by peer
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 982, in request
+    response = self._client.send(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ReadError: [Errno 104] Connection reset by peer
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/TestAgent/src/test_result_generation/result_generate.py", line 84, in llm_generate
+    completion = self.client.chat.completions.create(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_utils/_utils.py", line 286, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py", line 1147, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1259, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1014, in request
+    raise APIConnectionError(request=request) from err
+openai.APIConnectionError: Connection error.
+INFO:     172.17.0.1:33248 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+2026-03-05 07:01:08,121 [DEBUG] TestResultService: test_result_report start mode=0 session_id=edf9383c-429c-46d9-ab83-419bfc086c7b user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 07:01:08,121 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 07:01:08,121 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 07:01:08,121 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=930
+2026-03-05 07:01:09,480 [ERROR] root: llm_generate request failed model=qwen25vl cost=1.359s err=Connection error.
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 982, in request
+    response = self._client.send(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+  File "/usr/local/lib/python3.11/contextlib.py", line 158, in __exit__
+    self.gen.throw(typ, value, traceback)
+  File "/usr/local/lib/python3.11/site-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/TestAgent/src/test_result_generation/result_generate.py", line 84, in llm_generate
+    completion = self.client.chat.completions.create(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_utils/_utils.py", line 286, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py", line 1147, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1259, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1014, in request
+    raise APIConnectionError(request=request) from err
+openai.APIConnectionError: Connection error.
+INFO:     172.17.0.1:33818 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 07:10:00,295 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+2026-03-05 07:17:35,223 [DEBUG] TestResultService: test_result_report start mode=0 session_id=5a23ffd8-a032-47cc-bbbe-707c21fd8610 user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 07:17:35,224 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 07:17:35,224 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 07:17:35,224 [DEBUG] root: llm_generate start model=qwen25vl prompt_len=930
+2026-03-05 07:17:35,478 [ERROR] root: llm_generate request failed model=qwen25vl cost=0.254s err=Error code: 404 - {'error': {'message': 'The model `qwen25vl` does not exist.', 'type': 'NotFoundError', 'param': None, 'code': 404}}
+Traceback (most recent call last):
+  File "/root/TestAgent/src/test_result_generation/result_generate.py", line 84, in llm_generate
+    completion = self.client.chat.completions.create(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_utils/_utils.py", line 286, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py", line 1147, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1259, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/openai/_base_client.py", line 1047, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.NotFoundError: Error code: 404 - {'error': {'message': 'The model `qwen25vl` does not exist.', 'type': 'NotFoundError', 'param': None, 'code': 404}}
+INFO:     172.17.0.1:36166 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 08:01:21,115 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 08:43:58,636 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 09:09:24,356 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 09:15:40,394 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 09:20:13,112 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 09:21:34,204 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+None of PyTorch, TensorFlow >= 2.0, or Flax have been found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+2026-03-05 09:23:21,348 [DEBUG] asyncio: Using selector: EpollSelector
+INFO:     Started server process [18]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:20300 (Press CTRL+C to quit)
+INFO:     172.17.0.1:62721 - "GET /docs HTTP/1.1" 200 OK
+INFO:     172.17.0.1:62721 - "GET /openapi.json HTTP/1.1" 200 OK
+2026-03-05 09:24:21,975 [DEBUG] TestResultService: test_result_report start mode=0 session_id=f4bdb2d183e84b02ba04c98475ac4e8c user_input_len=19 business_data_len=1 first_json_str_len=1136 history_report_len=0
+2026-03-05 09:24:21,975 [DEBUG] root: generate_answer start business_data_len=1 first_json_str_len=1136 user_input_len=19
+2026-03-05 09:24:21,975 [DEBUG] root: result_analysis start context_len=1 query_len=19
+2026-03-05 09:24:21,975 [DEBUG] root: llm_generate start model=qwen3vl prompt_len=1913
+2026-03-05 09:24:27,794 [INFO] root: 完整提示词：根据下面 **原始数据**（list格式），结合 **问题**，生成一份 **测试结果分析报告**。严格遵守输出格式要求，填充各个部分的具体内容（报告标题、数据分析内容、质量分析内容、后续改进建议内容）。
+### 【原始数据】 
+[{'json_str': '[{"主键id":1722295,"租户id":"dc9b7ebb77434612b2bf7eb15abe8e09","缺陷密度":6,"登陆帐号":"1750c19e3c124656b6945236649d703a","中文用户名":"测试租户一(tenant1_test1_admin)(tenant1_test1_admin)","缺陷数量":6,"项目id":"b8967b8905674558b22a85163e874c93","有效执行用例数":1},{"主键id":1722297,"租户id":"dc9b7ebb77434612b2bf7eb15abe8e09","缺陷密度":0,"登陆帐号":"9b1700dc15a549fa8b059f9c5051fbc6","中文用户名":"测试租户一(tenant1_dm_admin)(tenant1_dm_admin)","缺陷数量":0,"项目id":"b8967b8905674558b22a85163e874c93","有效执行用例数":1},{"主键id":1722299,"租户id":"dc9b7ebb77434612b2bf7eb15abe8e09","缺陷密度":2,"登陆帐号":"d4a6aac1aeb4400795213b46e7e57c28","中文用户名":"测试租户一(tenant1_test6_admin)(tenant1_test6_admin)","缺陷数量":2,"项目id":"b8967b8905674558b22a85163e874c93","有效执行用例数":1},{"主键id":1722300,"租户id":"dc9b7ebb77434612b2bf7eb15abe8e09","缺陷密度":0,"登陆帐号":"d68713f5d8c04eac8442cc2d63008d14","中文用户名":"测试租户一(tenant1_test_admin)(tenant1_test_admin)","缺陷数量":0,"项目id":"b8967b8905674558b22a85163e874c93","有效执行用例数":1},{"主键id":1722301,"租户id":"dc9b7ebb77434612b2bf7eb15abe8e09","缺陷密度":5.34,"登陆帐号":"dbead482021e478395b989401f690f53","中文用户名":"测试租户一(wll)(tenant1_wll_admin)","缺陷数量":48.1,"项目id":"b8967b8905674558b22a85163e874c93","有效执行用例数":9}]'}]
+### 【问题】
+wll-test缺陷密度图进行智能分析
+如果提供了原始数据，请基于原始数据进行分析；如果没有原始数据，请直接根据你的知识进行分析。
+---
+
+## 报告要求（必须严格遵守）
+
+1. **自行解析** LIST内的JSON 数组（它们是合法 JSON）。
+2. **如果数据有如下指标，请自行统计**：
+   - 每个负责人的缺陷总数
+   - 严重程度 a/b/c/d/e 分别代表：致命、严重、一般、建议、改进
+   - 状态分布：新建、打开、已修复 等
+   - 整体已修复率、致命+严重缺陷占比
+3. **重点突出**：
+   - 用户 `query` 中提到的任何内容
+4. **不要输出语义重复的内容**
+5. **输出格式**：
+报告标题：[项目-输入描述]测试结果分析报告
+一、数据分析内容
+#目的：客观描述数据事实，进行基本计算和分布统计。
+二、质量分析内容
+#目的：基于数据，解读其背后的质量状况、趋势和风险。
+三、后续改进建议内容
+#目的：针对分析中发现的问题，提出具体、可操作的行动方案。
+#【输出格式要求】
+1、严格使用“一、数据分析内容”、“二、质量分析内容”、“**三、后续改进建议内容”作为一级标题。
+   - 一级标题及其分析内容各出现且只出现一次，重复内容需自动去重
+   - 若发现自己生成了重复段落，应只保留首个版本
+2、关键数据使用**加粗**处理，重要结论可使用项目符号列表。
+3、语言专业、简洁、客观
+请严格按照输出格式输出
+2026-03-05 09:24:27,794 [INFO] root: 完整响应：{"id":"chatcmpl-9439a3a6b88a4e81876b92fd7035f372","choices":[{"finish_reason":"stop","index":0,"logprobs":null,"message":{"content":"{\"content\":\"报告标题：wll-test缺陷密度图测试结果分析报告\\n一、数据分析内容\\n#目的：客观描述数据事实，进行基本计算和分布统计。\\n- 共统计 **5** 个测试负责人（租户）的缺陷数据。\\n- **缺陷总数**：6 + 0 + 2 + 0 + 48.1 = **56.1**\\n- **有效执行用例总数**：1 + 1 + 1 + 1 + 9 = **13**\\n- **平均缺陷密度**：56.1 / 5 = **11.22（按负责人计算）**\\n- 最高缺陷密度为用户“wll”（tenant1_wll_admin），其值为 **5.34**，但对应缺陷数量高达48.1，存在异常或数据单位不一致风险。\\n二、质量分析内容\\n#目的：基于数据，解读其背后的质量状况、趋势和风险。\\n- 用户“wll”虽然缺陷密度较低（5.34），但实际缺陷数量高达48.1，远超其他负责人，表明该用户负责模块可能存在严重质量问题或数据统计口径异常。\\n- 整体来看，有3位负责人无任何缺陷（0），说明部分模块质量控制较好；但另有两位负责人分别有6和2个缺陷，需重点关注。\\n- 缺陷分布极不均衡——单人承担大部分问题，在项目中可能形成瓶颈或责任盲区。 \\n三、后续改进建议内容\\n#目的：针对分析中发现的问题，提出具体、可操作的行动方案。\\n- 立即核查用户“wll”的48.1个缺陷是否因单位错误导致（如应为整数而非小数），并修正原始数据源以确保准确性。 \\n- 对高风险责任人“wll”及对应模块进行专项复盘与根因分析，并安排回归测试覆盖高频问题区域。 \\n- 建议建立更细粒度的指标监控机制——例如按功能模块/接口划分责任边界，并对异常值自动预警。\"}","refusal":null,"role":"assistant","annotations":null,"audio":null,"function_call":null,"tool_calls":[],"reasoning_content":null},"stop_reason":null,"token_ids":null}],"created":1772702662,"model":"qwen3vl","object":"chat.completion","service_tier":null,"system_fingerprint":null,"usage":{"completion_tokens":465,"prompt_tokens":1236,"total_tokens":1701,"completion_tokens_details":null,"prompt_tokens_details":null},"prompt_logprobs":null,"prompt_token_ids":null,"kv_transfer_params":null}
+2026-03-05 09:24:27,794 [DEBUG] root: llm_usage prompt_tokens=1236 completion_tokens=465 total_tokens=1701
+2026-03-05 09:24:27,794 [DEBUG] root: llm_generate done model=qwen3vl cost=5.819s raw_len=735
+2026-03-05 09:24:27,795 [DEBUG] root: llm_generate postprocess done model=qwen3vl total_cost=5.819s out_len=721
+2026-03-05 09:24:27,795 [DEBUG] root: result_analysis done out_len=721
+2026-03-05 09:24:27,795 [INFO] root: 查询完成 (耗时: 5.82s)
+2026-03-05 09:24:27,795 [DEBUG] root: generate_answer done cost=5.820s answer_len=721
+2026-03-05 09:24:27,795 [DEBUG] TestResultService: test_result_report generate_answer done cost=5.820s gen_time=5.820s answer_len=721
+2026-03-05 09:24:27,795 [DEBUG] TestResultService: test_result_report theme_extract done cost=0.000s theme_len=21
+llm_usage prompt_tokens=1236 completion_tokens=465 total_tokens=1701
+INFO:     172.17.0.1:62721 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+2026-03-05 09:27:21,333 [DEBUG] TestResultService: test_result_report start mode=0 session_id=cb323d8b-7c34-4dac-8845-9ff2d6b81001 user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 09:27:21,333 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 09:27:21,333 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 09:27:21,334 [DEBUG] root: llm_generate start model=qwen3vl prompt_len=930
+2026-03-05 09:27:26,655 [INFO] root: 完整提示词：根据下面 **原始数据**（list格式），结合 **问题**，生成一份 **测试结果分析报告**。严格遵守输出格式要求，填充各个部分的具体内容（报告标题、数据分析内容、质量分析内容、后续改进建议内容）。
+### 【原始数据】 
+[{'json_str': '[{"项目":"测管","严重":3,"警告":2,"一般":5,"建议":8,"改进":1},{"项目":"测管AI","严重":1,"警告":0,"一般":3,"建议":2,"改进":0}]'}, {'json_str': '[{"项目":"性能测试","严重":5,"警告":3,"一般":6,"建议":10,"改进":2}]'}]
+### 【问题】
+分析缺陷趋势
+如果提供了原始数据，请基于原始数据进行分析；如果没有原始数据，请直接根据你的知识进行分析。
+---
+
+## 报告要求（必须严格遵守）
+
+1. **自行解析** LIST内的JSON 数组（它们是合法 JSON）。
+2. **如果数据有如下指标，请自行统计**：
+   - 每个负责人的缺陷总数
+   - 严重程度 a/b/c/d/e 分别代表：致命、严重、一般、建议、改进
+   - 状态分布：新建、打开、已修复 等
+   - 整体已修复率、致命+严重缺陷占比
+3. **重点突出**：
+   - 用户 `query` 中提到的任何内容
+4. **不要输出语义重复的内容**
+5. **输出格式**：
+报告标题：[项目-输入描述]测试结果分析报告
+一、数据分析内容
+#目的：客观描述数据事实，进行基本计算和分布统计。
+二、质量分析内容
+#目的：基于数据，解读其背后的质量状况、趋势和风险。
+三、后续改进建议内容
+#目的：针对分析中发现的问题，提出具体、可操作的行动方案。
+#【输出格式要求】
+1、严格使用“一、数据分析内容”、“二、质量分析内容”、“**三、后续改进建议内容”作为一级标题。
+   - 一级标题及其分析内容各出现且只出现一次，重复内容需自动去重
+   - 若发现自己生成了重复段落，应只保留首个版本
+2、关键数据使用**加粗**处理，重要结论可使用项目符号列表。
+3、语言专业、简洁、客观
+请严格按照输出格式输出
+2026-03-05 09:27:26,655 [INFO] root: 完整响应：{"id":"chatcmpl-9d0022db73cc4861b002c426615e7991","choices":[{"finish_reason":"stop","index":0,"logprobs":null,"message":{"content":"{\"content\":\"报告标题：缺陷趋势分析测试结果分析报告\\n一、数据分析内容\\n#目的：客观描述数据事实，进行基本计算和分布统计。\\n- 总缺陷数：**23**（测管：19，测管AI：4，性能测试：10）\\n- 严重缺陷总数：**9**（测管：3，测管AI：1，性能测试：5）\\n- 警告缺陷总数：**5**（测管：2，测管AI：0，性能测试：3）\\n- 一般缺陷总数：**14**（测管：5，测管AI：3，性能测试:6）\\n- 建议缺陷总数: **20**（测管:8, 测管AI:2, 性能测试:10）\\n- 改进缺陷总数: **3**（测管:1, 测管AI:0, 性能测试:2）\\n二、质量分析内容\\n#目的：基于数据，解读其背后的质量状况、趋势和风险。\\n- **致命+严重缺陷占比为 39% (9/23)** ，表明存在较高风险项。\\n- **“性能测试”项目贡献了最多的建议类问题 (占总建议的50%) ，但其严重级别最高 (占总严重级别的56%)。\\\"\\n- “建议”类问题数量最多 (**20**) ，说明团队对可优化点关注较多；但“改进”类问题最少 (**仅 3**) ，可能意味着部分低优先级问题未被充分跟进。\\n三、后续改进建议内容\\n#目的 ：针对分析中发现的问题 ，提出具体、可操作的行动方案 。\\n- 针对“致命+严重”占比高(>38%)的情况，请各负责人在下一轮迭代中优先处理高危项，并建立专项跟踪机制。\\n- 建议增加对“改进”类问题的闭环管理流程，在JIRA或类似系统中设置自动提醒与责任人分配机制 。\"}","refusal":null,"role":"assistant","annotations":null,"audio":null,"function_call":null,"tool_calls":[],"reasoning_content":null},"stop_reason":null,"token_ids":null}],"created":1772702841,"model":"qwen3vl","object":"chat.completion","service_tier":null,"system_fingerprint":null,"usage":{"completion_tokens":455,"prompt_tokens":567,"total_tokens":1022,"completion_tokens_details":null,"prompt_tokens_details":null},"prompt_logprobs":null,"prompt_token_ids":null,"kv_transfer_params":null}
+2026-03-05 09:27:26,655 [DEBUG] root: llm_usage prompt_tokens=567 completion_tokens=455 total_tokens=1022
+2026-03-05 09:27:26,656 [DEBUG] root: llm_generate done model=qwen3vl cost=5.322s raw_len=672
+2026-03-05 09:27:26,656 [DEBUG] root: llm_generate postprocess done model=qwen3vl total_cost=5.322s out_len=657
+2026-03-05 09:27:26,656 [DEBUG] root: result_analysis done out_len=657
+2026-03-05 09:27:26,656 [INFO] root: 查询完成 (耗时: 5.32s)
+2026-03-05 09:27:26,656 [DEBUG] root: generate_answer done cost=5.323s answer_len=657
+2026-03-05 09:27:26,657 [DEBUG] TestResultService: test_result_report generate_answer done cost=5.324s gen_time=5.323s answer_len=657
+2026-03-05 09:27:26,657 [DEBUG] TestResultService: test_result_report theme_extract done cost=0.000s theme_len=14
+llm_usage prompt_tokens=567 completion_tokens=455 total_tokens=1022
+INFO:     172.17.0.1:39174 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+2026-03-05 09:30:13,806 [DEBUG] TestResultService: test_result_report start mode=0 session_id=4986f7d1-29fe-4bf0-a748-e4204016787d user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 09:30:13,806 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 09:30:13,806 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 09:30:13,806 [DEBUG] root: llm_generate start model=qwen3vl prompt_len=930
+2026-03-05 09:30:18,406 [INFO] root: 完整提示词：根据下面 **原始数据**（list格式），结合 **问题**，生成一份 **测试结果分析报告**。严格遵守输出格式要求，填充各个部分的具体内容（报告标题、数据分析内容、质量分析内容、后续改进建议内容）。
+### 【原始数据】 
+[{'json_str': '[{"项目":"测管","严重":3,"警告":2,"一般":5,"建议":8,"改进":1},{"项目":"测管AI","严重":1,"警告":0,"一般":3,"建议":2,"改进":0}]'}, {'json_str': '[{"项目":"性能测试","严重":5,"警告":3,"一般":6,"建议":10,"改进":2}]'}]
+### 【问题】
+分析缺陷趋势
+如果提供了原始数据，请基于原始数据进行分析；如果没有原始数据，请直接根据你的知识进行分析。
+---
+
+## 报告要求（必须严格遵守）
+
+1. **自行解析** LIST内的JSON 数组（它们是合法 JSON）。
+2. **如果数据有如下指标，请自行统计**：
+   - 每个负责人的缺陷总数
+   - 严重程度 a/b/c/d/e 分别代表：致命、严重、一般、建议、改进
+   - 状态分布：新建、打开、已修复 等
+   - 整体已修复率、致命+严重缺陷占比
+3. **重点突出**：
+   - 用户 `query` 中提到的任何内容
+4. **不要输出语义重复的内容**
+5. **输出格式**：
+报告标题：[项目-输入描述]测试结果分析报告
+一、数据分析内容
+#目的：客观描述数据事实，进行基本计算和分布统计。
+二、质量分析内容
+#目的：基于数据，解读其背后的质量状况、趋势和风险。
+三、后续改进建议内容
+#目的：针对分析中发现的问题，提出具体、可操作的行动方案。
+#【输出格式要求】
+1、严格使用“一、数据分析内容”、“二、质量分析内容”、“**三、后续改进建议内容”作为一级标题。
+   - 一级标题及其分析内容各出现且只出现一次，重复内容需自动去重
+   - 若发现自己生成了重复段落，应只保留首个版本
+2、关键数据使用**加粗**处理，重要结论可使用项目符号列表。
+3、语言专业、简洁、客观
+请严格按照输出格式输出
+2026-03-05 09:30:18,407 [INFO] root: 完整响应：{"id":"chatcmpl-68c2fbf5fb1445988b96e0c86a79551e","choices":[{"finish_reason":"stop","index":0,"logprobs":null,"message":{"content":"{\"content\":\"报告标题：缺陷趋势分析测试结果分析报告\\n一、数据分析内容\\n#目的：客观描述数据事实，进行基本计算和分布统计。\\n- 总缺陷数：**23**（测管：19，测管AI：4，性能测试：10）\\n- 严重缺陷总数：**9**（测管：3，测管AI：1，性能测试：5）\\n- 警告缺陷总数：**5**（测管：2，测管AI：0，性能测试：3）\\n- 一般缺陷总数：**14**（测管：5，测管AI：3，性能测试:6）\\n- 建议缺陷总数: **20**（测管:8, 测管AI:2, 性能测试:10）\\n- 改进建议总数: **3**（测管:1, 测管AI:0, 性能测试:2）\\n二、质量分析内容\\n#目的：基于数据，解读其背后的质量状况、趋势和风险。\\n- **致命+严重缺陷占比为 39% (9/23)** ，表明存在较高风险项。\\n- **“性能测试”项目贡献了最多的建议类问题 (10/20)** ，说明该模块可能存在较多非功能性或优化类问题。\\n- “建议”与“改进”类问题占总问题的约78%，反映出当前系统整体稳定性尚可但仍有优化空间。\\n三、后续改进建议内容\\n#目的 ：针对分析中发现的问题 ，提出具体、可操作的行动方案 。\\n- 针对“严重”及以上级别问题集中于“性能测试”，建议优先安排资源进行专项修复与回归验证 。 \\n\"}","refusal":null,"role":"assistant","annotations":null,"audio":null,"function_call":null,"tool_calls":[],"reasoning_content":null},"stop_reason":null,"token_ids":null}],"created":1772703013,"model":"qwen3vl","object":"chat.completion","service_tier":null,"system_fingerprint":null,"usage":{"completion_tokens":396,"prompt_tokens":567,"total_tokens":963,"completion_tokens_details":null,"prompt_tokens_details":null},"prompt_logprobs":null,"prompt_token_ids":null,"kv_transfer_params":null}
+2026-03-05 09:30:18,407 [DEBUG] root: llm_usage prompt_tokens=567 completion_tokens=396 total_tokens=963
+2026-03-05 09:30:18,407 [DEBUG] root: llm_generate done model=qwen3vl cost=4.601s raw_len=579
+2026-03-05 09:30:18,408 [DEBUG] root: llm_generate postprocess done model=qwen3vl total_cost=4.601s out_len=565
+2026-03-05 09:30:18,408 [DEBUG] root: result_analysis done out_len=562
+2026-03-05 09:30:18,408 [INFO] root: 查询完成 (耗时: 4.60s)
+2026-03-05 09:30:18,408 [DEBUG] root: generate_answer done cost=4.602s answer_len=562
+2026-03-05 09:30:18,408 [DEBUG] TestResultService: test_result_report generate_answer done cost=4.602s gen_time=4.602s answer_len=562
+2026-03-05 09:30:18,409 [DEBUG] TestResultService: test_result_report theme_extract done cost=0.000s theme_len=14
+llm_usage prompt_tokens=567 completion_tokens=396 total_tokens=963
+INFO:     172.17.0.1:39686 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+2026-03-05 09:38:21,400 [DEBUG] TestResultService: test_result_report start mode=0 session_id=5cc8bfbf-16d2-4b4f-ace9-dc5b47275eae user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 09:38:21,400 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 09:38:21,401 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 09:38:21,401 [DEBUG] root: llm_generate start model=qwen3vl prompt_len=930
+2026-03-05 09:38:26,011 [INFO] root: 完整提示词：根据下面 **原始数据**（list格式），结合 **问题**，生成一份 **测试结果分析报告**。严格遵守输出格式要求，填充各个部分的具体内容（报告标题、数据分析内容、质量分析内容、后续改进建议内容）。
+### 【原始数据】 
+[{'json_str': '[{"项目":"测管","严重":3,"警告":2,"一般":5,"建议":8,"改进":1},{"项目":"测管AI","严重":1,"警告":0,"一般":3,"建议":2,"改进":0}]'}, {'json_str': '[{"项目":"性能测试","严重":5,"警告":3,"一般":6,"建议":10,"改进":2}]'}]
+### 【问题】
+分析缺陷趋势
+如果提供了原始数据，请基于原始数据进行分析；如果没有原始数据，请直接根据你的知识进行分析。
+---
+
+## 报告要求（必须严格遵守）
+
+1. **自行解析** LIST内的JSON 数组（它们是合法 JSON）。
+2. **如果数据有如下指标，请自行统计**：
+   - 每个负责人的缺陷总数
+   - 严重程度 a/b/c/d/e 分别代表：致命、严重、一般、建议、改进
+   - 状态分布：新建、打开、已修复 等
+   - 整体已修复率、致命+严重缺陷占比
+3. **重点突出**：
+   - 用户 `query` 中提到的任何内容
+4. **不要输出语义重复的内容**
+5. **输出格式**：
+报告标题：[项目-输入描述]测试结果分析报告
+一、数据分析内容
+#目的：客观描述数据事实，进行基本计算和分布统计。
+二、质量分析内容
+#目的：基于数据，解读其背后的质量状况、趋势和风险。
+三、后续改进建议内容
+#目的：针对分析中发现的问题，提出具体、可操作的行动方案。
+#【输出格式要求】
+1、严格使用“一、数据分析内容”、“二、质量分析内容”、“**三、后续改进建议内容”作为一级标题。
+   - 一级标题及其分析内容各出现且只出现一次，重复内容需自动去重
+   - 若发现自己生成了重复段落，应只保留首个版本
+2、关键数据使用**加粗**处理，重要结论可使用项目符号列表。
+3、语言专业、简洁、客观
+请严格按照输出格式输出
+2026-03-05 09:38:26,012 [INFO] root: 完整响应：{"id":"chatcmpl-19b8c5c255874ba7ae7d359d52a55f0d","choices":[{"finish_reason":"stop","index":0,"logprobs":null,"message":{"content":"{\"content\":\"报告标题：缺陷趋势分析测试结果分析报告\\n一、数据分析内容\\n#目的：客观描述数据事实，进行基本计算和分布统计。\\n- 总缺陷数：**23**（测管：19，测管AI：4，性能测试：10）\\n- 严重缺陷总数：**9**（测管：3，测管AI：1，性能测试：5）\\n- 警告缺陷总数：**5**（测管：2，测管AI：0，性能测试：3）\\n- 一般缺陷总数：**14**（测管：5，测管AI：3，性能测试:6）\\n- 建议缺陷总数: **20**（测管:8, 测管AI:2, 性能测试:10）\\n- 改进建议总数: **3**（测管:1, 测管AI:0, 性能测试:2）\\n二、质量分析内容\\n#目的：基于数据，解读其背后的质量状况、趋势和风险。\\n- **致命+严重缺陷占比为 39% (9/23)** ，表明存在较高风险项。\\n- **“性能测试”项目贡献了最多的建议类问题 (10/20)** ，说明该模块可能存在较多非功能性或优化类问题。\\n- “建议”与“改进”类问题占总问题的约78%，反映出当前系统整体稳定性尚可但仍有优化空间。\\n三、后续改进建议内容\\n#目的 ：针对分析中发现的问题 ，提出具体、可操作的行动方案 。\\n- 针对“严重”及以上级别问题集中于“性能测试”，建议优先安排资源进行专项修复与回归验证 。 \\n\"}","refusal":null,"role":"assistant","annotations":null,"audio":null,"function_call":null,"tool_calls":[],"reasoning_content":null},"stop_reason":null,"token_ids":null}],"created":1772703501,"model":"qwen3vl","object":"chat.completion","service_tier":null,"system_fingerprint":null,"usage":{"completion_tokens":396,"prompt_tokens":567,"total_tokens":963,"completion_tokens_details":null,"prompt_tokens_details":null},"prompt_logprobs":null,"prompt_token_ids":null,"kv_transfer_params":null}
+2026-03-05 09:38:26,012 [DEBUG] root: llm_usage prompt_tokens=567 completion_tokens=396 total_tokens=963
+2026-03-05 09:38:26,012 [DEBUG] root: llm_generate done model=qwen3vl cost=4.611s raw_len=579
+2026-03-05 09:38:26,012 [DEBUG] root: llm_generate postprocess done model=qwen3vl total_cost=4.611s out_len=565
+2026-03-05 09:38:26,012 [DEBUG] root: result_analysis done out_len=562
+2026-03-05 09:38:26,012 [INFO] root: 查询完成 (耗时: 4.61s)
+2026-03-05 09:38:26,012 [DEBUG] root: generate_answer done cost=4.612s answer_len=562
+2026-03-05 09:38:26,012 [DEBUG] TestResultService: test_result_report generate_answer done cost=4.612s gen_time=4.612s answer_len=562
+2026-03-05 09:38:26,012 [DEBUG] TestResultService: test_result_report theme_extract done cost=0.000s theme_len=14
+llm_usage prompt_tokens=567 completion_tokens=396 total_tokens=963
+INFO:     172.17.0.1:40918 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK
+2026-03-05 09:41:03,788 [DEBUG] TestResultService: test_result_report start mode=0 session_id=96815935-ae72-4264-8d0a-8bb37a18f31a user_input_len=6 business_data_len=2 first_json_str_len=97 history_report_len=0
+2026-03-05 09:41:03,789 [DEBUG] root: generate_answer start business_data_len=2 first_json_str_len=97 user_input_len=6
+2026-03-05 09:41:03,789 [DEBUG] root: result_analysis start context_len=2 query_len=6
+2026-03-05 09:41:03,789 [DEBUG] root: llm_generate start model=qwen3vl prompt_len=930
+2026-03-05 09:41:08,399 [INFO] root: 完整提示词：根据下面 **原始数据**（list格式），结合 **问题**，生成一份 **测试结果分析报告**。严格遵守输出格式要求，填充各个部分的具体内容（报告标题、数据分析内容、质量分析内容、后续改进建议内容）。
+### 【原始数据】 
+[{'json_str': '[{"项目":"测管","严重":3,"警告":2,"一般":5,"建议":8,"改进":1},{"项目":"测管AI","严重":1,"警告":0,"一般":3,"建议":2,"改进":0}]'}, {'json_str': '[{"项目":"性能测试","严重":5,"警告":3,"一般":6,"建议":10,"改进":2}]'}]
+### 【问题】
+分析缺陷趋势
+如果提供了原始数据，请基于原始数据进行分析；如果没有原始数据，请直接根据你的知识进行分析。
+---
+
+## 报告要求（必须严格遵守）
+
+1. **自行解析** LIST内的JSON 数组（它们是合法 JSON）。
+2. **如果数据有如下指标，请自行统计**：
+   - 每个负责人的缺陷总数
+   - 严重程度 a/b/c/d/e 分别代表：致命、严重、一般、建议、改进
+   - 状态分布：新建、打开、已修复 等
+   - 整体已修复率、致命+严重缺陷占比
+3. **重点突出**：
+   - 用户 `query` 中提到的任何内容
+4. **不要输出语义重复的内容**
+5. **输出格式**：
+报告标题：[项目-输入描述]测试结果分析报告
+一、数据分析内容
+#目的：客观描述数据事实，进行基本计算和分布统计。
+二、质量分析内容
+#目的：基于数据，解读其背后的质量状况、趋势和风险。
+三、后续改进建议内容
+#目的：针对分析中发现的问题，提出具体、可操作的行动方案。
+#【输出格式要求】
+1、严格使用“一、数据分析内容”、“二、质量分析内容”、“**三、后续改进建议内容”作为一级标题。
+   - 一级标题及其分析内容各出现且只出现一次，重复内容需自动去重
+   - 若发现自己生成了重复段落，应只保留首个版本
+2、关键数据使用**加粗**处理，重要结论可使用项目符号列表。
+3、语言专业、简洁、客观
+请严格按照输出格式输出
+2026-03-05 09:41:08,400 [INFO] root: 完整响应：{"id":"chatcmpl-82b0b585687e48af89bec71708d04587","choices":[{"finish_reason":"stop","index":0,"logprobs":null,"message":{"content":"{\"content\":\"报告标题：缺陷趋势分析测试结果分析报告\\n一、数据分析内容\\n#目的：客观描述数据事实，进行基本计算和分布统计。\\n- 总缺陷数：**23**（测管：19，测管AI：4，性能测试：10）\\n- 严重缺陷总数：**9**（测管：3，测管AI：1，性能测试：5）\\n- 警告缺陷总数：**5**（测管：2，测管AI：0，性能测试：3）\\n- 一般缺陷总数：**14**（测管：5，测管AI：3，性能测试:6）\\n- 建议缺陷总数: **20**（测管:8, 测管AI:2, 性能测试:10）\\n- 改进建议总数: **3**（测管:1, 测管AI:0, 性能测试:2）\\n二、质量分析内容\\n#目的：基于数据，解读其背后的质量状况、趋势和风险。\\n- **致命+严重缺陷占比为 39% (9/23)** ，表明存在较高风险项。\\n- **“性能测试”项目贡献了最多的建议类问题 (10/20)** ，说明该模块可能存在较多非功能性或优化类问题。\\n- “建议”与“改进”类问题占总问题的约78%，反映出当前系统整体稳定性尚可但仍有优化空间。\\n三、后续改进建议内容\\n#目的 ：针对分析中发现的问题 ，提出具体、可操作的行动方案 。\\n- 针对“严重”及以上级别问题集中于“性能测试”，建议优先安排资源进行专项修复与回归验证 。 \\n\"}","refusal":null,"role":"assistant","annotations":null,"audio":null,"function_call":null,"tool_calls":[],"reasoning_content":null},"stop_reason":null,"token_ids":null}],"created":1772703663,"model":"qwen3vl","object":"chat.completion","service_tier":null,"system_fingerprint":null,"usage":{"completion_tokens":396,"prompt_tokens":567,"total_tokens":963,"completion_tokens_details":null,"prompt_tokens_details":null},"prompt_logprobs":null,"prompt_token_ids":null,"kv_transfer_params":null}
+2026-03-05 09:41:08,400 [DEBUG] root: llm_usage prompt_tokens=567 completion_tokens=396 total_tokens=963
+2026-03-05 09:41:08,400 [DEBUG] root: llm_generate done model=qwen3vl cost=4.611s raw_len=579
+2026-03-05 09:41:08,400 [DEBUG] root: llm_generate postprocess done model=qwen3vl total_cost=4.611s out_len=565
+2026-03-05 09:41:08,400 [DEBUG] root: result_analysis done out_len=562
+2026-03-05 09:41:08,401 [INFO] root: 查询完成 (耗时: 4.61s)
+2026-03-05 09:41:08,401 [DEBUG] root: generate_answer done cost=4.612s answer_len=562
+2026-03-05 09:41:08,401 [DEBUG] TestResultService: test_result_report generate_answer done cost=4.612s gen_time=4.612s answer_len=562
+2026-03-05 09:41:08,401 [DEBUG] TestResultService: test_result_report theme_extract done cost=0.000s theme_len=14
+llm_usage prompt_tokens=567 completion_tokens=396 total_tokens=963
+INFO:     172.17.0.1:41428 - "POST /test_agent/v1/test_result_report HTTP/1.1" 200 OK

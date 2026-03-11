@@ -5,14 +5,13 @@ rag_config.py: RAG系统配置文件
 # YC Guide 专用集合名
 # ========================================
 YC_GUIDE_COLLECTION_NAME = "yc_guidebook"
-# YC_GUIDE_COLLECTION_NAME = "yc_guide_test"
+# YC_GUIDE_COLLECTION_NAME = "yc_guidebook"
 
 # ========================================
 # 测试点知识库集合配置
 # ========================================
-TESTPOINT_KNOWLEDGE_BASE_CONFIG = {
-    # "collection_names": ["TestPoint_bm25_test", "TestDemandListContent_bm25_test"],  
-    "collection_names": ["TestPoint", "TestDemandContent", "TestKnowledge"],
+TESTPOINT_KNOWLEDGE_BASE_CONFIG = {  
+    "collection_names": ["TestPoint", "TestDemandListContent", "TestKnowledge"],
 }
 
 # ========================================
@@ -28,7 +27,7 @@ RETRIEVAL_CONFIG = {
 # ========================================
 TESTCASE_KNOWLEDGE_BASE_CONFIG = {
     "collections": [
-        "TestDemandContent",
+        "TestDemandListContent",
         "TestCase",
     ],
     "collection_image": [
@@ -218,13 +217,6 @@ TESTCASE_GENERATION_CONFIG_ALIYUN = {
                     "required": ["testCaseName", "testCaseType", "steps"]
                 }
             }
-
-
-# ========================================
-# 智能引导助手 YC Guide 专用集合名
-# ========================================
-YC_GUIDE_COLLECTION_NAME = "yc_guidebook"
-# YC_GUIDE_COLLECTION_NAME = "yc_guide_test"
 
 
 # ========================================

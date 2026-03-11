@@ -3,6 +3,7 @@ from pymilvus import AnnSearchRequest, RRFRanker
 from pymilvus import Function, FunctionType
 
 from datetime import datetime
+from typing import List, Optional, Tuple
 
 from src.generate.utils.config_loader import get_database_config  # pyright: ignore[reportMissingImports]
 db_config = get_database_config()
@@ -208,7 +209,7 @@ class Milvus_Collection_Opreation:
         self.logger.info(f"Create Collection Success: {collection_name}")
         return 0, None
 
-    def create_entity(self, collection_name, data, dedup_by: str = "id", partition_name: str | None = None):
+    def create_entity(self, collection_name, data, dedup_by: str = "id", partition_name: Optional[str] = None):
         """
         插入或按指定规则去重更新（保留 created_time，仅更新 updated_time）。
         - dedup_by="id": 按主键判重
@@ -391,7 +392,7 @@ class Milvus_Collection_Opreation:
             self.logger.error(f"drop_if_exists failed: {e}")
             return False
 
-    def ensure_collection(self, collection_name: str, field_lis: list) -> tuple[int, str | None]:
+    def ensure_collection(self, collection_name: str, field_lis: list) -> Tuple[int, Optional[str]]:
         try:
             if self.client.has_collection(collection_name):
                 self.logger.info(f"集合已存在: {collection_name}")
@@ -406,7 +407,7 @@ class Milvus_Collection_Opreation:
         filter: str,
         timeout_s: int = 20,
         interval_s: int = 2,
-        output_fields: list | None = None,
+        output_fields: Optional[List[str]] = None,
     ) -> list:
         """
         轮询查询直到可查或超时；返回查询结果（可能为空）。
@@ -453,7 +454,7 @@ class Milvus_Collection_Opreation:
                 time.sleep(sleep_s)
                 tries += 1
 
-    def search_sparse(self, collection_name, sparse_queries, limit=10, output_fields=None, search_params=None, filter_expr: str | None = None, partition_names: list[str] | None = None):
+    def search_sparse(self, collection_name, sparse_queries, limit=10, output_fields=None, search_params=None, filter_expr: Optional[str] = None, partition_names: Optional[List[str]] = None):
         if not collection_name:
             return 1, f"Missing Params collection_name.", None
         if not sparse_queries:
@@ -477,7 +478,7 @@ class Milvus_Collection_Opreation:
         except Exception as e:
             return 1, f"Sparse search failed with error: {str(e)}", None
 
-    def search_hybrid(self, collection_name, dense_vectors=None, sparse_queries=None, weights=(0.5, 0.5), limit=10, output_fields=None, dense_field="vector", dense_params=None, sparse_params=None, filter_expr: str | None = None, partition_names: list[str] | None = None):
+    def search_hybrid(self, collection_name, dense_vectors=None, sparse_queries=None, weights=(0.5, 0.5), limit=10, output_fields=None, dense_field="vector", dense_params=None, sparse_params=None, filter_expr: Optional[str] = None, partition_names: Optional[List[str]] = None):
         if not collection_name:
             return 1, f"Missing Params collection_name.", None
         if not dense_vectors and not sparse_queries:

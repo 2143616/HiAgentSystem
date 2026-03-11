@@ -24,9 +24,12 @@ Log:
 
 ### 向量库配置
 Database:
+  # url: "192.168.0.78:29530"
+  # token: "root:Milvus"
   url: "192.168.0.87:29530"
   token: "root:nlpteam666."
   db_name: "TestAgent"
+  local_file_dir: "/root/TestAgent/data/raw/documents"
 
 ### 生成服务demand_list接口处理相关路径配置
 DEMAND_LIST_CONFIG:
@@ -53,10 +56,13 @@ LLM:
   url: "http://192.168.0.87:20110/v1"
   model_name: "qwen3vl"
   api_key: "no_api_key"
+  #url: "http://192.168.0.78:20110/v1"
+  #model_name: "qwen25vl"
+  #api_key: "no_api_key"
 
 LVM:
-  url: "http://192.168.0.78:20110/v1"
-  model_name: "qwen25vl"
+  url: "http://192.168.0.87:20110/v1"
+  model_name: "qwen3vl"
   api_key: "no_api_key"
 
 ### Embedding 模型配置
@@ -69,7 +75,8 @@ EMBEDDING:
 
 ### 本地 embedding/rerank 统一服务
 local_embedding:
-  url: "http://192.168.0.78:20120"
+  # url: "http://192.168.0.78:20120"
+  url: "http://192.168.0.87:20120"
   use_gpu: true
   rerank_batch_size: 8
   rerank_max_length: 512
@@ -96,8 +103,7 @@ RERANK:
 
 ### GUI-Agent模块配置
 GUI:
-  ocr_server: "192.168.0.78:20211"                                               # OCR模型，gRPC协议
-  gui_actor_server: "http://192.168.0.78:20220"          # UI元素定位模型
+  gui_actor_server: "http://192.168.0.78:20220"          # UI元素定位模型，含yolo/ocr
 
 # MinerU 配置
 MINERU_URL: 

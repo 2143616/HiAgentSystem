@@ -18,10 +18,26 @@ _early_warnings.filterwarnings(
     module=r"google\.protobuf\.runtime_version"
 )
 
+import sys
+from pathlib import Path
+
 from pymilvus import MilvusClient
 
+# 将 TestAgent 根目录加入 sys.path，统一使用 import src.*
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+# 读取配置文件中的 Milvus 连接信息
+from src.generate.utils.config_loader import get_database_config  # pyright: ignore[reportMissingImports]
+db_config = get_database_config()
+
 # ---------- 1. 连接 ----------
-client = MilvusClient(uri="http://192.168.0.80:19530", token="root:nlpteam666.")
+db_url = db_config.get("url")
+db_token = db_config.get("token")
+if not db_url or not db_token:
+    raise ValueError("配置缺失：请在 config.yml 的 Database 中配置 url 和 token")
+client = MilvusClient(uri=f"http://{db_url}", token=db_token)
 
 # ---------- 2. 选数据库 ----------
 databases = client.list_databases()

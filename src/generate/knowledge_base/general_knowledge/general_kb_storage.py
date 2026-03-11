@@ -113,7 +113,7 @@ class GeneralKnowledgeStorage:
                 {"name": "id", "isPrimary": True},
                 {"name": "vector", "isPrimary": False, "dim": 1024},
                 {"name": "text", "isPrimary": False},            # BM25 文本字段
-                {"name": "sparse", "isPrimary": False},          # 稀疏向量字段
+                # {"name": "sparse", "isPrimary": False},          # 稀疏向量字段
                 {"name": "status", "isPrimary": False},
                 {"name": "meta_data", "isPrimary": False}
             ]
@@ -315,7 +315,6 @@ class GeneralKnowledgeStorage:
                     "id": uuid.uuid4().hex,
                     "vector": vector,
                     "text": doc.page_content,  # 添加文本字段
-                    "sparse": {},  # 添加稀疏向量字段（可以为空）
                     "status": True,  # 默认激活状态
                     "meta_data": doc.metadata  # 原始metadata作为JSON存储
                 }

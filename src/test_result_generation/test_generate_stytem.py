@@ -137,20 +137,28 @@ def extract_report_title(text: str) -> str:
     except Exception:
         pass
 
-    match = re.search(r'报告标题\s*[:：]\s*(.+)', text)
+    # NOTE: 有些 LLM 输出会把换行写成字面量 "\\n"（而不是实际 '\n'）。
+    # 这样 splitlines()/正则中的 '\n' 都无法生效，容易把整段文本误判为“标题”。
+    t = text
+    if "\\n" in t and "\n" not in t:
+        t = t.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\\t", "\t")
+    # 去掉可能影响展示/匹配的控制字符（如 RLO: \u202e）
+    t = t.replace("\u202e", "").strip()
+
+    match = re.search(r'报告标题\s*[:：]\s*(.+)', t)
     if match:
         title = match.group(1).splitlines()[0].strip().strip('*').strip()
         title = title.rstrip('。.,，')
         return title.strip()
 
-    match = re.search(r'^[#\s\*]*([^\n]*测试[^\n]*报告)\s*(?:\n|$)', text, flags=re.MULTILINE)
+    match = re.search(r'^[#\s\*]*([^\n]*测试[^\n]*报告)\s*(?:\n|$)', t, flags=re.MULTILINE)
     if match:
         title = match.group(1).strip().strip('*').strip()
         title = title.rstrip('。.,，')
         return title.strip()
 
     pattern = r'\*{3}\[([^\]]+)\]测试[^ ]*报告\*{3}'
-    match = re.search(pattern, text)
+    match = re.search(pattern, t)
 
     if match:
         title = match.group(1).strip()
@@ -158,7 +166,11 @@ def extract_report_title(text: str) -> str:
         title = title.rstrip('。.,，')
         return title.strip()
     else:
-        return ''
+        # 兜底：只取第一行（同时兼容真实换行和字面量 "\\n"）
+        first = t.split("\n", 1)[0].strip()
+        if "\\n" in first:
+            first = first.split("\\n", 1)[0].strip()
+        return first
 
 
 # ================ 主程序 ================

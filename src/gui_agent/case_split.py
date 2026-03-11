@@ -74,10 +74,21 @@ class Case_Split:
 
             self.logger.debug(f"system prompts:\n {system_prompt}")
             self.logger.debug(f"user query:\n {query}")
+            schema = split_case_prompt.get_nav_schema(device_type)
+            self.logger.debug(f"json schema:\n {schema}")
             #调用模型
             client = OpenAI(api_key=self.lvm_api_key, base_url=self.lvm_server)
             completion = client.chat.completions.create(
                 model=self.lvm_model,
+                temperature=0.0,
+                max_tokens=4096,
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                      "name": "NAVSteps",
+                      "schema": schema
+                    }
+                },
                 messages=[
                     {
                         "role": "system",

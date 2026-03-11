@@ -122,9 +122,10 @@ class ItemCase(BaseModel):
     func_module: str = ""
     func_module_desc: str = ""
     prompt: str = Field(
-        default="测试点：票据类型为【截留支票】时，支取方式选择现金，输入正确的票据号码、16位支付密码、付款人账号和付款人名称，交易成功。",
-        description="输入测试点", max_length=200)
-    testcase_format: str = "{\"testCaseName\":\"\",\"precondition\":\"\",\"testCaseType\":\"\",\"steps\":[{\"stepName\":\"\",\"stepIndex\":1,\"stepDescription\":\"\",\"expectedResult\":\"\"}]}"
+        # default="测试点：票据类型为【截留支票】时，支取方式选择现金，输入正确的票据号码、16位支付密码、付款人账号和付款人名称，交易成功。",
+        # description="输入测试点", 
+        max_length=500)
+    testcase_format: str = "{\"test_case_name\":\"\",\"precondition\":\"\",\"test_case_type\":\"\",\"test_case_steps\":[{\"step_name\":\"\",\"idx\": \"\",\"step_description\":\"\",\"step_result\":\"\"},{\"step_name\":\"\",\"idx\": \"\",\"step_description\":\"\",\"step_result\":\"\"},{\"step_name\":\"\",\"idx\": \"\",\"step_description\":\"\",\"step_result\":\"\"}]}"
     message: Optional[list] = []
     mode: Optional[int] = 0
     last_test_case_name: Optional[str] = ""

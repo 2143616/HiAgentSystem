@@ -64,6 +64,15 @@ class llm_dashscope:
         # 使用配置文件中的 LLM 地址和密钥
         self.client = OpenAI(api_key=API_KEY, base_url=URL_BASE, timeout=180.0)
 
+    @staticmethod
+    def _make_test_result_schema() -> dict:
+        return {
+            "type": "object",
+            "properties": {"content": {"type": "string"}},
+            "required": ["content"],
+            "additionalProperties": False,
+        }
+
     def llm_generate(self, prompt: str)-> str:
         t0 = time.time()
         model = MODEL_BASE or "qwen3vl"
@@ -89,12 +98,7 @@ class llm_dashscope:
                     "type": "json_schema",
                     "json_schema": {
                         "name": "test_result_report",
-                        "schema": {
-                            "type": "object",
-                            "properties": {"content": {"type": "string"}},
-                            "required": ["content"],
-                            "additionalProperties": False,
-                        },
+                        "schema": self._make_test_result_schema(),
                     },
                 },
             )
@@ -136,6 +140,21 @@ class llm_dashscope:
             s = s.strip()
             if s.endswith("```"):
                 s = s[:-3].strip()
+        if "\\n" in s and "\n" not in s:
+            s = (
+                s.replace("\\\\r\\\\n", "\n")
+                .replace("\\\\n", "\n")
+                .replace("\\r\\n", "\n")
+                .replace("\\n", "\n")
+                .replace("\\\\r", "\n")
+                .replace("\\r", "\n")
+                .replace("\\\\t", "\t")
+                .replace("\\t", "\t")
+            )
+        if "\r" in s:
+            s = s.replace("\r", "\n")
+        if "\n" in s and "\n\n" not in s and ("#目的" in s or "- " in s):
+            s = s.replace("\n", "\n\n")
         try:
             logging.debug("llm_generate postprocess done model=%s total_cost=%.3fs out_len=%s", model, time.time() - t0, len(s or ""))
         except Exception:

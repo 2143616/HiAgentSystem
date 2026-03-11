@@ -1,0 +1,29 @@
+[
+  {
+    "demand_id": "ecb41a6e5f304be59f328c6820037b6c",
+    "demand_name": "编辑SQL造数脚本",
+    "demand_description": "功能点名称：编辑SQL造数脚本 | 功能点目录：/编辑SQL造数脚本",
+    "is_leaf": false,
+    "level": 1,
+    "parent_id": "TOP",
+    "name_path": "/编辑SQL造数脚本",
+    "id_path": "/ecb41a6e5f304be59f328c6820037b6c",
+    "img_title": "[]",
+    "prototype_name": "[]",
+    "children": [
+      {
+        "demand_id": "f471828ed012479e82b0ee6f28f4d864",
+        "demand_name": "功能概述",
+        "demand_description": "功能点名称：功能概述 | 功能点目录：/编辑SQL造数脚本/功能概述",
+        "is_leaf": true,
+        "level": 2,
+        "parent_id": null,
+        "name_path": "/编辑SQL造数脚本/功能概述",
+        "id_path": "/ecb41a6e5f304be59f328c6820037b6c/f471828ed012479e82b0ee6f28f4d864",
+        "img_title": "[]",
+        "prototype_name": "[]",
+        "children": []
+      }
+    ]
+  }
+]

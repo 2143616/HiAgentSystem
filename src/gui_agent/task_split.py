@@ -67,13 +67,13 @@ class Task_Split:
                 if not last_res or not re_number:
                     self.logger.error("缺少初始生成结果或重新生成指令编号...", exc_info=True)
                     return final_res
-                system_prompt = split_task_prompt.NAV_SYSTEM.format(_APP=device_type, _ACTION_SPACE=split_task_prompt.ACTION_MAP[device_type]) + split_task_prompt.NAV_FORMAT
+                system_prompt = split_task_prompt.NAV_SYSTEM.format(_APP=device_type)
                 query = split_task_prompt.EXAMPLE_1.format(_TASK=task, _LAST_RES=last_res, _RE_NUMBER=re_number)
             elif mode == 2:
                 if not last_res:
                     self.logger.error("缺少初始生成结果...", exc_info=True)
                     return final_res
-                system_prompt = split_task_prompt.NAV_SYSTEM.format(_APP=device_type, _ACTION_SPACE=split_task_prompt.ACTION_MAP[device_type]) + split_task_prompt.NAV_FORMAT
+                system_prompt = split_task_prompt.NAV_SYSTEM.format(_APP=device_type)
                 query = split_task_prompt.EXAMPLE_2.format(_TASK=task, _LAST_RES=last_res)
 
             # 允许不传图像，直接通过task进行步骤拆解
@@ -86,13 +86,24 @@ class Task_Split:
                     {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{img_base64}"}},
                     {"type": "text", "text": query}
                 ]
-
+            
             self.logger.debug(f"system prompts:\n {system_prompt}")
             self.logger.debug(f"user query:\n {query}")
+            schema = split_task_prompt.get_nav_schema(device_type)
+            self.logger.debug(f"json schema:\n {schema}")
             #调用模型
             client = OpenAI(api_key=self.lvm_api_key, base_url=self.lvm_server)
             completion = client.chat.completions.create(
                 model=self.lvm_model,
+                temperature=0.0,
+                max_tokens=4096,
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                      "name": "NAVSteps",
+                      "schema": schema
+                    }
+                },
                 messages=[
                     {
                         "role": "system",

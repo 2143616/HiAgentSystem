@@ -57,6 +57,9 @@ class LogManager:
         logging.getLogger("openai").setLevel(logging.WARNING)
         logging.getLogger("httpx").setLevel(logging.WARNING)
         logging.getLogger("httpcore").setLevel(logging.WARNING)
+        # 避免 urllib3 在 root level=DEBUG 时刷屏（requests/urllib3 会继承 root level）
+        logging.getLogger("urllib3").setLevel(logging.WARNING)
+        logging.getLogger("urllib3.connectionpool").setLevel(logging.WARNING)
 
         # 清理历史 handler，避免重复
         for h in root_logger.handlers[:]:

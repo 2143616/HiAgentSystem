@@ -52,7 +52,7 @@ class Knowledge_Storage:
     GENERAL_COLLECTION = "TestKnowledge"
     TEST_POINT_COLLECTION = "TestPoint"
     TEST_CASE_COLLECTION = "TestCase"
-    TEST_DEMAND_COLLECTION = "TestDemandContent"
+    TEST_DEMAND_COLLECTION = "TestDemandListContent"
     VECTOR_DIM = 1024
     COLLECTION_FIELD_CONFIG = {
         "general_knowledge": [

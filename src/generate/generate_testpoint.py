@@ -123,7 +123,9 @@ class ItemPoint(BaseModel):
     sys_name: Optional[str] = ""
     func_module: Optional[str] = ""
     func_module_desc: str = ""
-    prompt: str = Field(default='验证是否可成功登入', description="需求描述", max_length=200)
+    prompt: str = Field(
+        # default='验证是否可成功登入', description="需求描述", 
+    max_length=500)
     testpoint_max_number: int = Field(10, le=10, description="生成测试点数量")
     testpoint_format: str = "[\"\",\"\",\"\"]"
     message: Optional[list] = []

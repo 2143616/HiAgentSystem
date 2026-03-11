@@ -1,11 +1,35 @@
 from __future__ import annotations
-import json, re, uuid
+import json, re, uuid, base64, hashlib, shutil
 from pathlib import Path
 from typing import List, Dict, Any, Tuple, Optional, Union
 from docx import Document
+import requests
+from functools import lru_cache
 
 from src.generate.utils.config_loader import get_demand_list_config
+from src.generate.utils.config_loader import load_config
 from src.generate.document_processing.doc_parser import parse_doc_structure, heading_level_from_style
+from src.generate.document_processing.extract_funcPoint import save_images_as_jpg_in_range
+from src.prompts.image_describe_prompt import IMAGE_DESCRIBE_DEFAULT_PROMPT_WITH_TABEL
+
+
+@lru_cache(maxsize=1)
+def _log_prototype_check_llm_service_once(base_url: str, model: str, headers_json: str) -> None:
+    headers = json.loads(headers_json) if headers_json else {"Content-Type": "application/json"}
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": [{"type": "text", "text": "ping"}]}],
+        "temperature": 0,
+        "max_tokens": 1,
+    }
+    resp = requests.post(f"{base_url}/chat/completions", headers=headers, data=json.dumps(payload), timeout=10)
+    if resp.status_code == 200:
+        from src.log_set import LogManager
+        LogManager.get_logger("DemandList").info(
+            "原型图判定使用大模型服务: url=%s/chat/completions, model=%s",
+            base_url,
+            model,
+        )
 
 # ---- 文本清洗 + 启发式摘要 ----
 def clean_text(text: str) -> str:
@@ -107,6 +131,12 @@ def _extract_impl(docx_path: Union[str, Path], docx_name: str, out_json: Union[s
     head_order: Dict[int, int] = {idx: k for k, (idx, _, _) in enumerate(headings)}
     head_idxs = [i for (i, _, _) in headings]
 
+    cfg = get_demand_list_config() or {}
+    images_dir_cfg = cfg.get("images_dir")
+    images_out_dir: Optional[Path] = None
+    if images_dir_cfg:
+        images_out_dir = Path(str(images_dir_cfg)) / f"{Path(docx_path).stem}_docx"
+
     is_one = bool(parsed.get("is_one_level_all_chapters", False))
     is_two = bool(parsed.get("is_two_level_all_chapters", False))
     op_roots: List[int] = list(parsed.get("operational_roots", []))
@@ -150,6 +180,111 @@ def _extract_impl(docx_path: Union[str, Path], docx_name: str, out_json: Union[s
         roots.sort(key=lambda x: head_order[x])
 
     effective_set = set(effective_nodes)
+
+    leaf_img_titles: Dict[int, List[str]] = {}
+    if images_out_dir is not None:
+        img_counter = [0]
+        leaf_idxs = [i for i in effective_nodes if not any((ch in effective_set) for ch in (children.get(i, []) or []))]
+        leaf_idxs.sort(key=lambda x: head_order.get(x, x))
+        for k, i in enumerate(leaf_idxs):
+            try:
+                start = i + 1
+                end = leaf_idxs[k + 1] if k + 1 < len(leaf_idxs) else len(doc.paragraphs)
+                titles = save_images_as_jpg_in_range(doc, start, end, strip_number_prefix(text_map[i]), images_out_dir, img_counter)
+                leaf_img_titles[i] = titles or []
+            except Exception:
+                continue
+
+    def _normalize_openai_base_url(url: str) -> str:
+        u = (url or "").rstrip("/")
+        for suffix in ["/chat/completions", "/v1/chat/completions", "/completions", "/v1/completions"]:
+            if u.endswith(suffix):
+                u = u[: -len(suffix)]
+        if not u.endswith("/v1"):
+            u = u + "/v1"
+        return u
+
+    def _classify_prototypes(img_dir: Path, all_titles: List[str]) -> Dict[str, bool]:
+        cfg = load_config()
+        llm = cfg.get("LLM", {}) if isinstance(cfg, dict) else {}
+        base_url = _normalize_openai_base_url(str(llm.get("url", "")).strip())
+        model = str(llm.get("model_name", "")).strip()
+        api_key = str(llm.get("api_key", "") or "").strip()
+        headers = {"Content-Type": "application/json"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+
+        try:
+            _log_prototype_check_llm_service_once(base_url, model, json.dumps(headers, ensure_ascii=False))
+        except Exception:
+            pass
+
+        out: Dict[str, bool] = {}
+        for title in all_titles:
+            p = img_dir / title
+            b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+            payload = {
+                "model": model,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                            {"type": "text", "text": IMAGE_DESCRIBE_DEFAULT_PROMPT_WITH_TABEL},
+                        ],
+                    }
+                ],
+                "temperature": 0.1,
+                "max_tokens": 10,
+            }
+            resp = requests.post(f"{base_url}/chat/completions", headers=headers, data=json.dumps(payload), timeout=120)
+            if resp.status_code != 200:
+                raise RuntimeError(f"llm http {resp.status_code}")
+            data = resp.json() or {}
+            content = str(((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip().upper()
+            out[title] = ("YES" in content)
+        return out
+
+    leaf_prototype_titles: Dict[int, List[str]] = {}
+    if images_out_dir is not None and leaf_img_titles:
+        uniq_titles = sorted({t for ts in leaf_img_titles.values() for t in (ts or []) if isinstance(t, str) and t})
+        title_is_proto = _classify_prototypes(images_out_dir, uniq_titles)
+        for i, ts in leaf_img_titles.items():
+            leaf_prototype_titles[i] = [t for t in (ts or []) if title_is_proto.get(t)]
+
+    def _file_md5(p: Path) -> str:
+        h = hashlib.md5()
+        with p.open("rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+        return h.hexdigest()
+
+    leaf_prototype_names: Dict[int, List[str]] = {}
+    if images_out_dir is not None and leaf_prototype_titles:
+        cfg = load_config()
+        file_service = (cfg.get("FILE_SERVICE") or {}) if isinstance(cfg, dict) else {}
+        base_dir = str(file_service.get("base_dir") or "").strip() if isinstance(file_service, dict) else ""
+        if not base_dir:
+            raise RuntimeError("配置缺失: FILE_SERVICE.base_dir")
+        prototype_dir = Path(base_dir).expanduser() / "prototypes"
+        doc_md5 = _file_md5(Path(docx_path))
+        prototype_dir.mkdir(parents=True, exist_ok=True)
+        for i, ts in leaf_prototype_titles.items():
+            new_list: List[str] = []
+            for old_name in ts or []:
+                if not isinstance(old_name, str) or not old_name.strip():
+                    continue
+                parts = old_name.rsplit("_", 1)
+                if len(parts) == 2:
+                    new_name = f"{doc_md5}_{parts[1]}"
+                else:
+                    new_name = f"{doc_md5}_{old_name}"
+                src = images_out_dir / old_name
+                dst = prototype_dir / new_name
+                if src.exists():
+                    shutil.copyfile(src, dst)
+                    new_list.append(new_name)
+            leaf_prototype_names[i] = new_list
 
     # UUID
     uuid_by_idx: Dict[int, str] = {i: uuid.uuid4().hex for i in effective_nodes}
@@ -199,6 +334,8 @@ def _extract_impl(docx_path: Union[str, Path], docx_name: str, out_json: Union[s
             "parent_id": parent_id,
             "name_path": name_path,
             "id_path": id_path,
+            "img_title": json.dumps(leaf_img_titles.get(i, []), ensure_ascii=False),
+            "prototype_name": json.dumps(leaf_prototype_names.get(i, []), ensure_ascii=False),
             "children": []
         }
 
@@ -219,7 +356,22 @@ def _extract_impl(docx_path: Union[str, Path], docx_name: str, out_json: Union[s
         out_json_path.parent.mkdir(parents=True, exist_ok=True)
         with open(out_json_path, "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False, indent=2)
-    return result
+
+    def _strip_img_title(x: Any) -> None:
+        if isinstance(x, list):
+            for it in x:
+                _strip_img_title(it)
+            return
+        if not isinstance(x, dict):
+            return
+        x.pop("img_title", None)
+        ch = x.get("children")
+        if isinstance(ch, list):
+            _strip_img_title(ch)
+
+    resp = json.loads(json.dumps(result, ensure_ascii=False))
+    _strip_img_title(resp)
+    return resp
 
 # 兼容调用
 def extract_function_points(*args):

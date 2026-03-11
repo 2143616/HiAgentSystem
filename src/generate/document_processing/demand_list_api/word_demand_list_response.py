@@ -181,8 +181,11 @@ def _extract_impl(docx_path: Union[str, Path], docx_name: str, out_json: Union[s
 
     effective_set = set(effective_nodes)
 
+    enable_prototype_name = False
+    # enable_prototype_name = True
+
     leaf_img_titles: Dict[int, List[str]] = {}
-    if images_out_dir is not None:
+    if enable_prototype_name and images_out_dir is not None:
         img_counter = [0]
         leaf_idxs = [i for i in effective_nodes if not any((ch in effective_set) for ch in (children.get(i, []) or []))]
         leaf_idxs.sort(key=lambda x: head_order.get(x, x))
@@ -194,6 +197,8 @@ def _extract_impl(docx_path: Union[str, Path], docx_name: str, out_json: Union[s
                 leaf_img_titles[i] = titles or []
             except Exception:
                 continue
+    else:
+        images_out_dir = None
 
     def _normalize_openai_base_url(url: str) -> str:
         u = (url or "").rstrip("/")
@@ -246,7 +251,7 @@ def _extract_impl(docx_path: Union[str, Path], docx_name: str, out_json: Union[s
         return out
 
     leaf_prototype_titles: Dict[int, List[str]] = {}
-    if images_out_dir is not None and leaf_img_titles:
+    if enable_prototype_name and images_out_dir is not None and leaf_img_titles:
         uniq_titles = sorted({t for ts in leaf_img_titles.values() for t in (ts or []) if isinstance(t, str) and t})
         title_is_proto = _classify_prototypes(images_out_dir, uniq_titles)
         for i, ts in leaf_img_titles.items():
@@ -260,7 +265,7 @@ def _extract_impl(docx_path: Union[str, Path], docx_name: str, out_json: Union[s
         return h.hexdigest()
 
     leaf_prototype_names: Dict[int, List[str]] = {}
-    if images_out_dir is not None and leaf_prototype_titles:
+    if enable_prototype_name and images_out_dir is not None and leaf_prototype_titles:
         cfg = load_config()
         file_service = (cfg.get("FILE_SERVICE") or {}) if isinstance(cfg, dict) else {}
         base_dir = str(file_service.get("base_dir") or "").strip() if isinstance(file_service, dict) else ""

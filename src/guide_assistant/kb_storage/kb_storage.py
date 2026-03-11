@@ -8,7 +8,7 @@ from langchain.schema import Document
 from src.generate.knowledge_base.general_knowledge.general_kb_storage import (
     GeneralKnowledgeStorage,
 )
-from src.config.rag_config import YC_GUIDE_COLLECTION_NAME
+from src.config.generate_rag_config import YC_GUIDE_COLLECTION_NAME
 
 
 class YcGuideStorage(GeneralKnowledgeStorage):

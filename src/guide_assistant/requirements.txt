@@ -9,6 +9,14 @@ sse-starlette>=1.0.0
 uuid>=1.30
 uvicorn>=0.15.0
 requests>=2.25.0
+unstructured==0.18.14
+unstructured-client==0.42.3
+unstructured-inference==1.0.5
+unstructured.pytesseract==0.3.15
+nltk==3.9.1
+psutil==7.0.0
+python-oxmsg==0.0.2
+html5lib==1.1
 
 # 可选的LLM提供商依赖（根据需要安装）
 # langchain-anthropic>=0.1.0
@@ -21,3 +29,17 @@ pymilvus>=2.4.0
 sentence-transformers>=2.2.0
 transformers>=4.30.0
 torch>=1.13.0
+
+# 单独处理
+# torch 根据实际cuda版本和是否适用GPU决定安装版本
+# torchvision 同上
+# pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu118
+# paddlex_hps_client-0.2.0-py3-none-any.whl 手动安装离线包（在gui_agent目录）
+
+
+# 系统依赖（非 pip）
+# libreoffice/soffice（用于 .doc → .docx 转换，仅上传 .doc 时需要）
+# apt-get update
+# apt-get install -y libreoffice libreoffice-writer fonts-dejavu fontconfig
+## 可选中文字体
+# apt-get install -y fonts-noto-cjk

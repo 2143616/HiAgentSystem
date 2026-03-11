@@ -22,7 +22,7 @@ if _PROJECT_ROOT not in sys.path:
 
 from src.guide_assistant.kb_storage.kb_processor import process_yc_guide_documents
 from src.guide_assistant.kb_storage.kb_storage import YcGuideStorage
-from src.config.rag_config import YC_GUIDE_COLLECTION_NAME
+from src.config.generate_rag_config import YC_GUIDE_COLLECTION_NAME
 
 
 def _config_collection_name() -> str:

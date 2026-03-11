@@ -10,6 +10,8 @@ import asyncio
 import json
 import uuid
 import logging
+import sys
+from pathlib import Path
 from typing import AsyncIterable, List, Optional, Literal, Dict, Any, Union, Tuple
 import yaml
 
@@ -17,6 +19,12 @@ import requests
 from fastapi import Request
 from sse_starlette.sse import EventSourceResponse
 
+# 确保项目根目录在 PYTHONPATH（与 generate_service.py / chat_service.py 保持一致）
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+# 直接使用项目内统一的 RAG Core 服务
 from src.rag_service.rag_langchain import get_rag_core_instance
 # 导入日志配置
 from src.log_set import LogManager
@@ -26,25 +34,9 @@ logger = LogManager.get_logger("GuideKBChat")
 
 # ---- 配置加载 ----
 def _find_config_yml() -> Optional[str]:
-    base = os.path.dirname(os.path.abspath(__file__))
-    # 向上查找直到根目录
-    cur = base
-    tried = set()
-    while True:
-        if cur in tried:
-            break
-        tried.add(cur)
-        p = os.path.join(cur, "..", "..", "config.yml")
-        p = os.path.abspath(p)
-        if os.path.isfile(p):
-            return p
-        parent = os.path.abspath(os.path.join(cur, ".."))
-        if parent == cur:
-            break
-        cur = parent
-    # 兜底：尝试项目根目录下的 config.yml（假定当前文件位于 src/...）
-    p2 = os.path.abspath(os.path.join(base, "..", "..", "..", "config.yml"))
-    return p2 if os.path.isfile(p2) else None
+    # 统一从项目根目录读取 config.yml
+    p = _PROJECT_ROOT / "config.yml"
+    return str(p) if p.is_file() else None
 
 
 def _load_config() -> Dict[str, Any]:
@@ -134,67 +126,103 @@ class OpenAIChatOutput:
         return json.dumps(self.model_dump(), ensure_ascii=False)
 
 def _search_kb(query: str, kb_name: str, top_k: int) -> Tuple[List[Dict[str, str]], List[str]]:
-    # 使用 RAGCoreService 方式进行检索：仅确保 embeddings 和 milvus_ops 就绪
+    # 使用 RAG Core Service 进行检索：仅确保 embeddings 和 milvus_ops 就绪
     try:
-        rag = get_rag_core_instance()
+        rag_core = get_rag_core_instance()
 
         # 只加载 embedding 和数据库连接，不触发重建检查
-        if getattr(rag, "embeddings", None) is None:
+        if getattr(rag_core, "embeddings", None) is None:
             logger.info("加载Embedding模型...")
-            rag._setup_embeddings()
-        if not hasattr(rag, "milvus_ops") or getattr(rag, "milvus_ops", None) is None:
+            rag_core._setup_embeddings()
+        if not hasattr(rag_core, "milvus_ops") or getattr(rag_core, "milvus_ops", None) is None:
             logger.info("建立Milvus连接...")
-            rag.milvus_ops = rag._create_milvus_ops()
+            rag_core.milvus_ops = rag_core._create_milvus_ops()
         
         # 加载 Rerank
-        if getattr(rag, "rerank_available", False) and getattr(rag, "rerank_model", None) is None:
+        if getattr(rag_core, "rerank_available", False) and getattr(rag_core, "rerank_model", None) is None:
             try:
                 logger.info("加载Rerank模型...")
-                rag._setup_rerank_model()
+                rag_core._setup_rerank_model()
                 logger.info("Rerank模型已加载")
             except Exception as e:
                 logger.warning(f"加载Rerank模型失败: {e}")
       
 
-        # 集合名优先来自 kb_name，否则从 config.yml；如仍为空则使用项目默认常量
+        # 集合名必须显式传入
         collection_name = kb_name
         if not collection_name:
+            raise ValueError("缺少必填参数 kb_name")
+
+        # 集合存在性检查：不存在则直接按“空检索”处理
+        try:
             try:
-                cfg = _load_config() or {}
-                ga = cfg.get("GUIDE_ASSISTANT", {}) if isinstance(cfg, dict) else {}
-                collection_name = ga.get("collection_name") or ""
-            except Exception:
-                collection_name = ""
-        if not collection_name:
-            try:
-                from src.config.rag_config import YC_GUIDE_COLLECTION_NAME
-                collection_name = YC_GUIDE_COLLECTION_NAME
-            except Exception:
-                collection_name = "yc_guidebook"
+                exists = rag_core.milvus_ops.client.has_collection(collection_name)
+            except Exception as _e:
+                if "ConnectionNotExist" in str(_e) or "should create connection first" in str(_e):
+                    rag_core.milvus_ops = rag_core._create_milvus_ops()
+                    exists = rag_core.milvus_ops.client.has_collection(collection_name)
+                else:
+                    raise
+
+            if not exists:
+                logger.info(f"集合不存在，跳过检索: {collection_name}")
+                return [], []
+        except Exception as e:
+            logger.warning(f"检查集合是否存在失败({collection_name}): {e}")
+            return [], []
 
         logger.info(f"开始Milvus检索: collection={collection_name}, top_k={top_k}")
-        raw_results = rag._custom_similarity_search(query, k=top_k, collection_names=[collection_name]) or []
-        logger.info(f"Milvus检索完成，返回候选数: {len(raw_results)}")
+        # 按指定集合执行检索（避免默认集合），直接使用 milvus_ops HTTP 客户端
+        query_vector = rag_core.embeddings.embed_query(query)
+        search_params = {
+            "metric_type": "COSINE",
+            "params": {"nprobe": 10}
+        }
+        output_fields = ["text", "meta_data"]
+        try:
+            search_results = rag_core.milvus_ops.client.search(
+                collection_name=collection_name,
+                data=[query_vector],
+                anns_field="vector",
+                search_params=search_params,
+                limit=top_k,
+                output_fields=output_fields
+            ) or []
+        except Exception as _e:
+            if "ConnectionNotExist" in str(_e) or "should create connection first" in str(_e):
+                rag_core.milvus_ops = rag_core._create_milvus_ops()
+                search_results = rag_core.milvus_ops.client.search(
+                    collection_name=collection_name,
+                    data=[query_vector],
+                    anns_field="vector",
+                    search_params=search_params,
+                    limit=top_k,
+                    output_fields=output_fields
+                ) or []
+            else:
+                raise
+        logger.info(f"Milvus检索完成，返回候选数: {len(search_results[0]) if search_results else 0}")
 
         # 结果转换
         docs: List[Dict[str, str]] = []
         refs: List[str] = []
-        for item in raw_results:
-            try:
-                if len(item) == 3:
-                    doc, sim, _ = item
-                else:
-                    doc, sim = item
-                content = getattr(doc, "page_content", "")
-                meta = getattr(doc, "metadata", {}) if hasattr(doc, "metadata") else {}
+        for hits in search_results:
+            for hit in hits:
+                try:
+                    text = hit.entity.get("text", "")
+                    meta = hit.entity.get("meta_data", {}) or {}
+                    score = hit.distance
+                except Exception:
+                    continue
                 docs.append({
-                    "content": content,
-                    "source": meta.get("source", collection_name)
+                    "content": text,
+                    "source": meta.get("source", collection_name),
+                    # 尝试透传模块/路由，供后续优先使用
+                    "module": (meta.get("module") or "").strip() if isinstance(meta, dict) else "",
+                    "route": (meta.get("route") or "").strip() if isinstance(meta, dict) else "",
                 })
                 src_coll = meta.get("source_collection", collection_name)
-                refs.append(f"集合: {src_coll} | 相似度: {sim}\n{content[:300]}")
-            except Exception:
-                continue
+                refs.append(f"集合: {src_coll} | 相似度: {score}\n{text[:300]}")
         if refs:
             try:
                 logger.info(f"参考文档示例: {refs[0][:200]}")
@@ -291,10 +319,77 @@ def _extract_llm_content(obj: Dict[str, Any]) -> str:
     return ""
 
 
+def _generate_user_summary(user_input: str, model_summary: str, url: str, headers: Dict[str, str]) -> str:
+    """
+    生成用户输入的简要总结（与 basic_chat 的方法保持一致）。
+    """
+    try:
+        summary_messages = [
+            {
+                "role": "system",
+                "content": ("你是一个文本总结专家。请用简洁的语言总结用户的提问意图，不要解释问题本身，不要给出答案，只归纳用户想做什么，不超过20个字。"
+                            "示例：\n"
+                            "用户输入：请解释一下什么是人工智能\n"
+                            "总结：人工智能定义\n"
+                            "用户输入：天空为什么是蓝色的？\n"
+                            "总结：天空颜色解释\n"
+                            "用户输入：今天天气怎么样？\n"
+                            "总结：今日天气询问\n")
+            },
+            {
+                "role": "user",
+                "content": f"请总结以下内容：{user_input}"
+            }
+        ]
+        data = {
+            "model": model_summary,
+            "messages": summary_messages,
+            "stream": False
+        }
+        logger.info(f"[KBChat] 开始生成用户输入总结: model={model_summary}, url={url}")
+        resp = requests.post(url, headers=headers, json=data)
+        if getattr(resp, "status_code", None) != 200:
+            raise RuntimeError(f"llm http {getattr(resp, 'status_code', '')}")
+        logger.info(f"[KBChat] 总结响应: status={resp.status_code}")
+        try:
+            resp_json = resp.json()
+        except Exception:
+            resp_json = {}
+        result = _extract_llm_content(resp_json) or ""
+        result = result.strip()
+        # 若返回看似是JSON，尝试提取
+        if result.startswith("{") and result.endswith("}"):
+            try:
+                obj = json.loads(result)
+                result = (obj.get("summary") or result).strip()
+            except Exception:
+                pass
+        return result
+    except Exception as e:
+        logger.error(f"[KBChat] 总结功能出错: {str(e)}")
+        raise
+
+
+def _simple_summary(user_input: str, max_len: int = 20) -> str:
+    """
+    本地快速生成 summary（不调用大模型），用于减少一次 LLM 调用。
+    规则：去掉空白，截断到 max_len。
+    """
+    try:
+        t = re.sub(r"\s+", "", str(user_input or "").strip())
+        if not t:
+            return ""
+        return t if len(t) <= max_len else t[:max_len]
+    except Exception:
+        return ""
+
+
 async def kb_chat(
     query: str,
     mode: Literal["local_kb", "temp_kb", "search_engine"] = "local_kb",
     kb_name: str = "",
+    use_rag: bool = True,
+    enable_thinking: bool = True,
     top_k: int = 5,
     score_threshold: float = 0.5,
     history: List[History] = None,
@@ -309,20 +404,31 @@ async def kb_chat(
     history = history or []
     history = [History.from_data(h) if not isinstance(h, History) else h for h in history]
 
-    llm_cfg = _get_llm_config()
-    api_base = llm_cfg.get("url", "").rstrip("/")
-    api_key = llm_cfg.get("api_key", "")
-    model = llm_cfg.get("model_name", "")
+    # 统一使用 config.yml 的 LLM 段（OpenAI 兼容 /v1/chat/completions）。
+    # 注意：enable_thinking 在此版本中不再影响模型选择（传 True/False/不传都一样）。
+    llm_cfg = _get_llm_config() or {}
+    api_base = str(llm_cfg.get("url", "") or "").rstrip("/")
+    api_key = str(llm_cfg.get("api_key", "") or "").strip()
+    cfg_model = str(llm_cfg.get("model_name", "") or "").strip()
+    if not api_base:
+        raise ValueError("配置缺少 LLM.url")
+    if not cfg_model:
+        raise ValueError("配置缺少 LLM.model_name")
+    model = cfg_model
 
+    # OpenAI 兼容接口
     url = f"{api_base}/chat/completions"
-    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
+    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"} if api_key else {"Content-Type": "application/json"}
 
     async def knowledge_base_chat_iterator() -> AsyncIterable[str]:
         try:
+            # summary 字段保持返回，但不再单独调用 LLM
+            summary_text = _simple_summary(query) or ""
+
             source_documents: List[str] = []
             docs: List[Dict[str, str]] = []
 
-            if mode == "local_kb" and kb_name:
+            if use_rag and mode == "local_kb" and kb_name:
                 docs, source_documents = _search_kb(query, kb_name, top_k)
             else:
                 source_documents = []
@@ -349,7 +455,8 @@ async def kb_chat(
                         "message": {
                             "content": content_text,
                             "module": module,
-                            "route": route
+                            "route": route,
+                            "summary": summary_text  # 始终包含
                         }
                     })
                 payload = {
@@ -363,19 +470,30 @@ async def kb_chat(
 
             context = "\n\n".join([d.get("content", "") for d in docs])
 
-            # 模块/路由提取（尽量兼容原逻辑）
+            # 模块/路由提取（优先使用metadata，其次正则兜底，最后回退kb_name）
             module, route = '', ''
-            refer_doc = docs[0]["content"] if docs else ""
-            for i in module_list:
-                if str(i) in refer_doc:
-                    if ',' in i:
-                        module, route = i.split(',')
-                        module = module.lstrip('[')
-                        route = route.rstrip(']').strip()
-                        break
-                    else:
-                        module = i.lstrip('[').rstrip(']')
-                        break
+            # 1) 直接从第一条含有module/route的文档metadata取
+            for d in docs or []:
+                m_meta = (d.get("module") or "").strip()
+                r_meta = (d.get("route") or "").strip()
+                if m_meta or r_meta:
+                    module = m_meta
+                    route = r_meta
+                    break
+            # 2) 正则从上下文中提取如 [module, route] 或 [module]
+            if not module and not route:
+                try:
+                    import re as _re
+                    m = _re.search(r"\[([^\],]+)(?:,\s*([^\]]+))?\]", context or "")
+                    if m:
+                        module = (m.group(1) or "").strip()
+                        if m.lastindex and m.lastindex >= 2 and m.group(2):
+                            route = (m.group(2) or "").strip()
+                except Exception:
+                    pass
+            # 3) 回退：至少保证 module 不为空（使用 kb_name）
+            if not module:
+                module = kb_name or ""
 
             # 提示词模板（来自本模块 prompt_settings.yaml 的 rag 组）
             effective_prompt_name = (prompt_name or "default") if docs else "empty"
@@ -406,13 +524,18 @@ async def kb_chat(
             logger.info(f"LLM响应: status={resp.status_code}")
             if getattr(resp, "status_code", None) != 200:
                 raise RuntimeError(f"llm http {getattr(resp, 'status_code', '')}")
-            logger.info(f"LLM响应: {resp.json()}")
+            if not stream:
+                try:
+                    logger.info(f"LLM响应: {resp.json()}")
+                except Exception:
+                    pass
 
             if stream:
-                # 先吐出 docs
+                # 首包：若无检索结果，注入提示文案
+                first_docs = source_documents if docs else ["未找到相关文档，该回答为大模型自身能力解答。"]
                 first = OpenAIChatOutput(
                     id=f"chat{uuid.uuid4()}", object="chat.completion.chunk", content="",
-                    role="assistant", model=model, docs=(source_documents or ["<span style='color:red'>未找到相关文档,该回答为大模型自身能力解答！</span>"] if not docs else source_documents)
+                    role="assistant", model=model, docs=first_docs
                 )
                 yield first.model_dump_json()
 
@@ -472,10 +595,21 @@ async def kb_chat(
                     id=f"chat{uuid.uuid4()}", object="chat.completion", content=answer,
                     role="assistant", model=model, module=module, route=route
                 )
-                if not source_documents:
-                    source_documents = ["<span style='color:red'>未找到相关文档,该回答为大模型自身能力解答！</span>"]
                 payload = ret.model_dump()
-                payload["docs"] = source_documents
+                # 非流：若无检索结果，注入提示文案
+                payload["docs"] = source_documents if docs else ["未找到相关文档，该回答为大模型自身能力解答。"]
+                # 将 summary 加入 choices[0].message 中，确保该字段存在
+                try:
+                    if isinstance(payload.get("choices"), list) and payload["choices"]:
+                        msg = payload["choices"][0].get("message", {})
+                        if isinstance(msg, dict):
+                            msg["summary"] = summary_text
+                        else:
+                            payload["choices"][0]["message"] = {"content": answer, "module": module, "route": route, "summary": summary_text}
+                    else:
+                        payload["choices"] = [{"message": {"content": answer, "module": module, "route": route, "summary": summary_text}}]
+                except Exception:
+                    pass
                 yield json.dumps(payload, ensure_ascii=False)
                 return
         except Exception as e:
@@ -493,6 +627,8 @@ def kb_chat_sync(
     query: str,
     mode: str = "local_kb",
     kb_name: str = "",
+    use_rag: bool = True,
+    enable_thinking: bool = True,
     top_k: int = 5,
     score_threshold: float = 0.5,
     history: List[Dict] = None,
@@ -510,6 +646,8 @@ def kb_chat_sync(
             query=query,
             mode=mode,
             kb_name=kb_name,
+            use_rag=use_rag,
+            enable_thinking=enable_thinking,
             top_k=top_k,
             score_threshold=score_threshold,
             history=[History.from_data(h) for h in history],

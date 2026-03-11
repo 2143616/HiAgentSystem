@@ -66,6 +66,10 @@ def safe_parse_llm_json(text: str) -> Dict[str, Any]:
     return json.loads(candidate)
 
 
+def _generate_specific_error_message(error: Exception) -> str:
+    return str(error) if error is not None else "未知错误"
+
+
 class ItemCaseRAG(BaseModel):
     """RAG增强的测试用例参数模型"""
     test_point_id: Optional[str] = ""
@@ -75,8 +79,8 @@ class ItemCaseRAG(BaseModel):
     func_module: Optional[str] = ""
     func_module_desc: Optional[str] = ""
     prompt: str = Field(
-        default="测试点：票据类型为【截留支票】时，支取方式选择现金，输入正确的票据号码、16位支付密码、付款人账号和付款人名称，交易成功。",
-        description="测试点描述", 
+        # default="测试点：票据类型为【截留支票】时，支取方式选择现金，输入正确的票据号码、16位支付密码、付款人账号和付款人名称，交易成功。",
+        # description="测试点描述", 
         max_length=500
     )
     testcase_max_number: Optional[int] = Field(default=10, description="生成测试用例数量")
@@ -400,12 +404,13 @@ class TestCaseRAG:
             
         except Exception as e:
             self.logger.error(f"生成测试用例失败: {e}", exc_info=True)
+            error_message = _generate_specific_error_message(e)
             return {
                 "code": "100001",
                 "success": False,
                 "data": "",
                 "method": "错误",
-                "message": f"生成失败: {str(e)}",
+                "message": error_message,
                 "query": itemcase.prompt,
                 "retrieved_count": 0,
                 "retrieved_docs": []
@@ -603,7 +608,18 @@ def generate_testcase_rag(itemcase: ItemCaseRAG) -> dict:
             logger.info("降级到原始测试用例生成方法")
             return _use_original_testcase_method(itemcase)
         else:
-            raise
+            # 不降级时，返回具体的错误信息
+            error_message = _generate_specific_error_message(e)
+            return {
+                "code": "000011",
+                "success": False,
+                "data": "",
+                "method": "RAG方法",
+                "message": error_message,
+                "time_stamp": datetime.now().isoformat(timespec='seconds'),
+                "retrieved_count": 0,
+                "retrieved_docs": []
+            }
 
 
 def _use_original_testcase_method(itemcase: ItemCaseRAG) -> dict:
@@ -653,12 +669,13 @@ def _use_original_testcase_method(itemcase: ItemCaseRAG) -> dict:
         
     except Exception as e:
         logger.error(f"原始方法生成测试用例失败: {e}", exc_info=True)
+        error_message = _generate_specific_error_message(e)
         return {
             "code": "000011",
             "success": False,
             "data": "",
             "method": "原始方法",
-            "message": f"原始方法失败: {str(e)}",
+            "message": error_message,
             "time_stamp": datetime.now().isoformat(timespec='seconds'),
             "retrieved_count": 0,
             "retrieved_docs": []

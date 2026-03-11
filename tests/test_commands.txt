@@ -1,0 +1,114 @@
+# ============================================================
+# TestAgent 核心业务接口测试命令汇总 (50XXX 系列端口)
+# ============================================================
+
+# ------------------------------------------------------------
+# 50100 端口: Generate Service (核心生成/RAG服务)
+# ------------------------------------------------------------
+
+# ------------------------------------------------------------
+# 50200 端口: Execute Service (任务执行/GUI服务)
+# ------------------------------------------------------------
+
+# 1. 任务拆解 (Task Split)
+curl -s -X POST "http://localhost:50200/test_agent/v1/task_split" \
+     -H "Content-Type: application/json" \
+     -d '{
+            "mode": 0,
+            "step": "在数据管理平台中新增一个用户并分配权限",
+            "device": "web"
+        }'
+
+# 2. 用例拆解 (Case Split)
+curl -s -X POST "http://localhost:50200/test_agent/v1/case_split" \
+     -H "Content-Type: application/json" \
+     -d '{
+            "mode": 0,
+            "data": [{
+                "script_id": "S001",
+                "test_case_name": "用户管理测试",
+                "test_case_id": "TC001",
+                "device": "web",
+                "step_list": [{
+                    "idx": 1,
+                    "step_name": "登录",
+                    "step_description": "输入账号密码登录",
+                    "step_result": "登录成功"
+                }]
+            }]
+        }'
+
+# 3. 执行校验 (Execute Judge)
+curl -s -X POST "http://localhost:50200/test_agent/v1/execute_judge" \
+     -H "Content-Type: application/json" \
+     -d '{
+            "task": "点击新增按钮",
+            "image_before_path": "http://api.cv.dev.northking.net/path/before.png",
+            "image_after_path": "http://api.cv.dev.northking.net/path/after.png",
+            "expected_res": "弹出新增窗口"
+        }'
+
+# 4. GUI Agent 决策
+curl -s -X POST "http://localhost:50200/test_agent/v1/gui_agent" \
+     -H "Content-Type: application/json" \
+     -d '{
+            "mode": 0,
+            "image": "http://api.cv.dev.northking.net/path/current.png",
+            "task_description": "点击搜索框输入内容"
+        }'
+curl -s -X POST "http://localhost:50100/test_agent/v1/demand_list" \
+     -H "Content-Type: application/json" \
+     -d '{"file_path": "/root/TestAgent/tests/file/test.docx"}'
+
+# 2. 测试点生成
+curl -s -X POST "http://localhost:50100/test_agent/v1/test_point" \
+     -H "Content-Type: application/json" \
+     -d '{"demand_list_id": "D001", "demand_content": "手机号登录验证", "use_rag": true}'
+
+# 3. 测试用例生成
+curl -s -X POST "http://localhost:50100/test_agent/v1/test_case" \
+     -H "Content-Type: application/json" \
+     -d '{"test_point_id": "TP001", "test_point_content": "验证码6位数字校验"}'
+
+# 4. 测试报文生成 (Data Generator)
+curl -s -X POST "http://localhost:50100/test_agent/v1/test_message" \
+     -H "Content-Type: application/json" \
+     -d '{"requestList": [{"interfaceId": "I1", "items": [{"fieldName": "amt", "type": "double", "valueRange": "[0,100]"}]}]}'
+
+# 5. RAG 模块状态查询
+curl -s "http://localhost:50100/test_agent/v1/rag/stats"
+
+
+# ------------------------------------------------------------
+# 50400 端口: Chat Service (对话服务)
+# ------------------------------------------------------------
+
+# 1. 基础 AI 对话
+curl -s -X POST "http://localhost:50400/test_agent/v1/simple_chat" \
+     -H "Content-Type: application/json" \
+     -d '{"user_input": "你好"}'
+
+# 2. 知识库对话 (RAG)
+curl -s -X POST "http://localhost:50400/test_agent/v1/kb_chat" \
+     -H "Content-Type: application/json" \
+     -d '{"user_input": "如何开通理财账户？", "session_id": "s1"}'
+
+
+# ------------------------------------------------------------
+# 50300 端口: Quality Control (分析报告)
+# ------------------------------------------------------------
+
+# 1. 智能分析报告生成
+curl -s -X POST "http://localhost:50300/test_agent/v1/test_result_report" \
+     -H "Content-Type: application/json" \
+     -d '{"mode": 0, "user_input": "分析缺陷趋势", "business_data": [{"json_str": "[{\"缺陷\":5}]"}]}'
+
+
+# ------------------------------------------------------------
+# 50000 端口: Vector Storage (向量管理)
+# ------------------------------------------------------------
+
+# 1. 测试点同步/存入向量库
+curl -s -X POST "http://localhost:50000/test_agent_dev/v1/vector_storage" \
+     -H "Content-Type: application/json" \
+     -d '{"type": 3, "status": false, "data_json": [{"test_point_id": "TP1", "test_point_name": "测试点"}]}'

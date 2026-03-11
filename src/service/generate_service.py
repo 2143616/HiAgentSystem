@@ -66,6 +66,8 @@ logger_test_point = logger.getChild("test_point")
 logger_test_case = logger.getChild("test_case")
 logger_test_case_evaluate = logger.getChild("test_case_evaluate")
 logger_kb_chat = logger.getChild("kb_chat")
+logger_test_message = logger.getChild("test_message")
+REQUEST_EXCEPTION_RETRY_TIMES = 2
 # 导入测试报文生成模块
 from src.generate.generate_message import generate_message
 # 导入测试点生成模块及其数据模型
@@ -103,7 +105,7 @@ class DemandListBody(BaseModel):
     file_path: str = Field(
         ...,
         description="文件完整路径或URL（仅支持 Word：.doc/.docx）",
-        json_schema_extra={"example": "/root/TestAgent/data/tmp_download/数据管理平台需求规格说明书V0.20250717.docx"}
+        json_schema_extra={"example": "/root/TestAgent/data/test_agent_file/tmp_download/数据管理平台需求规格说明书V0.20250717.docx"}
     )
 
 # ---- Test message API request body (for Swagger UI) ----
@@ -151,6 +153,40 @@ def _cleanup_temp_files(paths: list[str]) -> None:
             Path(str(p)).unlink(missing_ok=True)
         except Exception:
             pass
+
+def _to_log_json(data) -> str:
+    try:
+        if isinstance(data, dict):
+            payload = data
+        elif hasattr(data, "model_dump"):
+            payload = data.model_dump()
+        elif hasattr(data, "dict"):
+            payload = data.dict()
+        elif hasattr(data, "__dict__"):
+            payload = vars(data)
+        else:
+            payload = data
+        return json.dumps(payload, ensure_ascii=False, default=str)
+    except Exception:
+        return str(data)
+
+def _is_empty_value(v) -> bool:
+    if v is None:
+        return True
+    if isinstance(v, str):
+        return not v.strip()
+    if isinstance(v, (list, tuple, set, dict)):
+        return len(v) == 0
+    return False
+
+def _all_fields_empty(obj: dict, fields: list[str] | None = None) -> bool:
+    if not isinstance(obj, dict):
+        return True
+    if fields is None:
+        if not obj:
+            return True
+        return all(_is_empty_value(v) for v in obj.values())
+    return all(_is_empty_value(obj.get(k)) for k in fields)
 
 TIMEOUT_KEEP_ALIVE = 300  # seconds.
 app = FastAPI()
@@ -247,46 +283,80 @@ async def generate_messages(
 ) -> Response:
     """测试报文生成"""
     try:
-        if 'requestList' not in request:
-            return JSONResponse({'code': '000001', "data": "", "message": "缺少必要参数: requestList", "moreInfo": ""})
-        requestList = request['requestList']
+        def _err(message: str, code: str = "000001", status_code: int = 422) -> JSONResponse:
+            return JSONResponse({"code": code, "data": "", "message": message, "moreInfo": ""}, status_code=status_code)
+
+        required_item_fields = [
+            "fieldName",
+            "fieldChn",
+            "type",
+            "length",
+            "required",
+            "fieldDesc",
+            "dataRule",
+            "pointRule",
+        ]
+        if "requestList" not in request:
+            return _err("缺少必要参数: requestList")
+        requestList = request["requestList"]
         if not isinstance(requestList, list):
-            return JSONResponse({'code': '000001', "data": "", "message": "requestList 必须是列表类型", "moreInfo": ""})
+            return _err("requestList 必须是列表类型")
         if not requestList:
-            return JSONResponse({'code': '000001', "data": "", "message": "requestList 不能为空", "moreInfo": ""})
+            return _err("requestList 不能为空")
 
         flat_fields = []
         for itf in requestList:
             if not isinstance(itf, dict):
-                return JSONResponse({'code': '000001', "data": "", "message": "requestList 元素必须是对象", "moreInfo": ""})
-            if 'interfaceId' not in itf:
-                return JSONResponse({'code': '000001', "data": "", "message": "缺少必要参数: interfaceId", "moreInfo": ""})
-            interface_id = itf.get('interfaceId')
+                return _err("requestList 元素必须是对象")
+            if "interfaceId" not in itf:
+                return _err("缺少必要参数: interfaceId")
+            interface_id = itf.get("interfaceId")
             if not isinstance(interface_id, str) or not interface_id:
-                return JSONResponse({'code': '000001', "data": "", "message": "interfaceId 必须是非空字符串", "moreInfo": ""})
-            if 'items' not in itf:
-                return JSONResponse({'code': '000001', "data": "", "message": "缺少必要参数: items", "moreInfo": ""})
-            items = itf.get('items')
+                return _err("interfaceId 必须是非空字符串")
+            if "items" not in itf:
+                return _err("缺少必要参数: items")
+            items = itf.get("items")
             if not isinstance(items, list) or not items:
-                return JSONResponse({'code': '000001', "data": "", "message": "items 必须是非空列表", "moreInfo": ""})
+                return _err("items 必须是非空列表")
             for item in items:
                 if not isinstance(item, dict):
-                    return JSONResponse({'code': '000001', "data": "", "message": "items 元素必须是对象", "moreInfo": ""})
-                if 'valueRange' in item and not isinstance(item.get('valueRange'), str):
-                    return JSONResponse({'code': '000001', "data": "", "message": "valueRange 必须是字符串", "moreInfo": ""})
-                if 'valueRange' in item and str(item.get('valueRange') or '').strip():
+                    return _err("items 元素必须是对象")
+
+                # items 必填字段缺失校验：缺字段/None/空字符串都算缺失
+                missing = [
+                    k
+                    for k in required_item_fields
+                    if (k not in item)
+                    or (item.get(k) is None)
+                    or (isinstance(item.get(k), str) and (not str(item.get(k)).strip()))
+                ]
+                if missing:
+                    return _err(f"缺少必要参数: {','.join(missing)}")
+
+                if "valueRange" in item and not isinstance(item.get("valueRange"), str):
+                    return _err("valueRange 必须是字符串")
+                if "valueRange" in item and str(item.get("valueRange") or "").strip():
                     try:
-                        vr = json.loads(item.get('valueRange'))
+                        vr = json.loads(item.get("valueRange"))
                     except Exception:
-                        return JSONResponse({'code': '000001', "data": "", "message": "valueRange 必须是可解析的字符串[list[int,int]]", "moreInfo": ""})
-                    if (not isinstance(vr, list)) or len(vr) != 2 or (not all(isinstance(x, int) for x in vr)):
-                        return JSONResponse({'code': '000001', "data": "", "message": "valueRange 必须是字符串[list[int,int]]（两个int）", "moreInfo": ""})
+                        return _err("valueRange 必须是可解析的字符串[list[number,number]]")
+                    if (
+                        (not isinstance(vr, list))
+                        or len(vr) != 2
+                        or (not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in vr))
+                    ):
+                        return _err("valueRange 必须是字符串[list[number,number]]（两个数字）")
                 ff = dict(item)
-                ff['interfaceId'] = interface_id
+                ff["interfaceId"] = interface_id
                 flat_fields.append(ff)
 
-        data_list, all_ok, err_msg = await _generate_messages_concurrent(flat_fields, max_workers=5)
-        ret = {'code': '000000' if all_ok else '000010', "data": data_list, "message": "success" if all_ok else f"部分或全部生成失败: {err_msg}", "moreInfo": ""}
+        data_list, all_ok, err_msg, any_ok = await _generate_messages_concurrent(flat_fields, max_workers=5)
+        ret = {
+            'code': '000000' if any_ok else '000010',
+            "data": data_list,
+            "message": "success" if all_ok else (f"部分成功、部分失败: {err_msg}" if any_ok else f"全部生成失败: {err_msg}"),
+            "moreInfo": ""
+        }
     except Exception as e:
         ret = {'code': '000001', "data": "", "message": str(e), "moreInfo": ""}
     return JSONResponse(ret)
@@ -294,49 +364,152 @@ async def generate_messages(
 
 async def _generate_messages_concurrent(requestList: List[dict], max_workers: int = 5) -> tuple:
     import copy as _copy
-    from src.generate.generate_message import fun_rule_ture, fun_batch_inference
+    from src.generate.generate_message import fun_batch_inference
 
     request_list = list(requestList or [])
     if not request_list:
-        return [], True, ""
+        return [], True, "", False
 
     t1 = time.time()
-    true_json = fun_rule_ture(request_list)
+    true_json = {}
+
+    def _item_tag(field_item: dict) -> str:
+        interface_id = str((field_item or {}).get("interfaceId", ""))
+        field_name = str((field_item or {}).get("fieldName", ""))
+        return f"[interfaceId={interface_id}, fieldName={field_name}]"
 
     def _do_one_sync(field_item: dict) -> tuple:
+        item_tag = _item_tag(field_item)
         try:
             single_field_list = [field_item]
             new_loop = asyncio.new_event_loop()
             asyncio.set_event_loop(new_loop)
             try:
                 result_list = new_loop.run_until_complete(fun_batch_inference(single_field_list, _copy.deepcopy(true_json)))
+                if not result_list:
+                    err = f"{item_tag} 规则生成结果为空"
+                    logger_test_message.error("测试报文生成错误(并发): item=%s error=%s", item_tag, "规则生成结果为空")
+                    return ([], False, err)
                 return (result_list, True, "")
             finally:
                 new_loop.close()
         except Exception as e:
-            logger.error("测试报文生成错误(并发): %s", str(e))
-            return ([], False, str(e))
+            logger_test_message.error("测试报文生成错误(并发): item=%s error=%s", item_tag, str(e))
+            return ([], False, f"{item_tag} {str(e)}")
+
+    def _do_one_with_progress(
+        field_item: dict,
+        batch_no: int,
+        total_batch_count: int,
+        batch_item_no: int,
+        batch_item_count: int,
+        global_item_no: int,
+        total_item_count: int,
+    ) -> tuple:
+        item_tag = _item_tag(field_item)
+        logger_test_message.info(
+            "test_message条目开始: batch=%d/%d item=%d/%d global=%d/%d",
+            batch_no, total_batch_count, batch_item_no, batch_item_count, global_item_no, total_item_count
+        )
+        t_item_start = time.time()
+        result = ([], False, "")
+        for attempt in range(REQUEST_EXCEPTION_RETRY_TIMES + 1):
+            result = _do_one_sync(field_item)
+            err_msg = str(result[2] or "")
+            result_list = result[0] if isinstance(result[0], list) else []
+            is_all_empty = (not result_list) or all(
+                _all_fields_empty(r) if isinstance(r, dict) else True
+                for r in result_list
+            )
+            need_retry = bool(err_msg) or bool(is_all_empty)
+            if not need_retry:
+                break
+            if attempt < REQUEST_EXCEPTION_RETRY_TIMES:
+                logger_test_message.warning(
+                    "test_message条目准备重试: batch=%d/%d item=%d/%d global=%d/%d attempt=%d/%d item=%s reason=%s err=%s",
+                    batch_no, total_batch_count, batch_item_no, batch_item_count, global_item_no, total_item_count,
+                    attempt + 2, REQUEST_EXCEPTION_RETRY_TIMES + 1, item_tag,
+                    "request_exception" if err_msg else "all_fields_empty", err_msg
+                )
+        result_list = result[0] if isinstance(result[0], list) else []
+        err_msg = str(result[2] or "")
+        is_all_empty = (not result_list) or all(
+            _all_fields_empty(r) if isinstance(r, dict) else True
+            for r in result_list
+        )
+        final_ok = bool(result[1]) and (not err_msg) and (not is_all_empty)
+        if err_msg:
+            final_err = f"{item_tag} {err_msg}"
+        elif is_all_empty:
+            final_err = f"{item_tag} 规则生成结果为空"
+        else:
+            final_err = ""
+        first_row = result_list[0] if result_list and isinstance(result_list[0], dict) else {}
+        logger_test_message.info(
+            "test_message条目结束: batch=%d/%d item=%d/%d global=%d/%d ok=%s req=%s "
+            "res(count=%d,first_pointValue=%s,first_pointResult=%s) err=%s cost=%.3fs",
+            batch_no, total_batch_count, batch_item_no, batch_item_count, global_item_no, total_item_count,
+            final_ok, _to_log_json(field_item), len(result_list),
+            str(first_row.get("pointValue", "")), str(first_row.get("pointResult", "")),
+            final_err, time.time() - t_item_start
+        )
+        return (result_list, final_ok, final_err)
 
     loop = asyncio.get_running_loop()
-    max_workers = max(1, min(int(max_workers or 1), len(request_list) or 1))
-    with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        futures = [loop.run_in_executor(pool, _do_one_sync, field) for field in request_list]
-        results = await asyncio.gather(*futures, return_exceptions=False)
+    batch_size = max(1, int(max_workers or 1))
+    total_items = len(request_list)
+    total_batches = (total_items + batch_size - 1) // batch_size
+    results = []
+    logger_test_message.info(
+        "test_message批处理总览: total_items=%d batch_size=%d total_batches=%d",
+        total_items, batch_size, total_batches
+    )
+    with ThreadPoolExecutor(max_workers=batch_size) as pool:
+        for batch_idx in range(total_batches):
+            start = batch_idx * batch_size
+            end = min(start + batch_size, total_items)
+            batch_items = request_list[start:end]
+            t_batch_start = time.time()
+            logger_test_message.info(
+                "test_message批次开始: batch=%d/%d batch_size=%d",
+                batch_idx + 1, total_batches, len(batch_items)
+            )
+            futures = [
+                loop.run_in_executor(
+                    pool,
+                    _do_one_with_progress,
+                    field,
+                    batch_idx + 1,
+                    total_batches,
+                    i + 1,
+                    len(batch_items),
+                    start + i + 1,
+                    total_items,
+                )
+                for i, field in enumerate(batch_items)
+            ]
+            batch_results = await asyncio.gather(*futures, return_exceptions=False)
+            results.extend(batch_results)
+            logger_test_message.info(
+                "test_message批次结束: batch=%d/%d cost=%.3fs",
+                batch_idx + 1, total_batches, time.time() - t_batch_start
+            )
 
     data_list = []
     all_ok = True
-    first_err = ""
+    err_list = []
     for field_results, ok, err in results:
         data_list.extend(field_results)
         if not ok:
             all_ok = False
-            if not first_err and err:
-                first_err = err
+            if err:
+                err_list.append(err)
 
     t2 = time.time()
-    logger.info("测试报文生成耗时(并发): %.3f 秒", t2 - t1)
+    logger_test_message.info("测试报文生成耗时(并发): %.3f 秒", t2 - t1)
 
-    return data_list, all_ok, first_err
+    any_ok = any(ok for _, ok, _ in results)
+    return data_list, all_ok, "; ".join(err_list), any_ok
 
 
  
@@ -346,7 +519,7 @@ async def _generate_messages_concurrent(requestList: List[dict], max_workers: in
 
 async def _generate_testpoints_concurrent(items: List[ItemPointRAG], max_workers: int = 5) -> tuple:
     """
-    并发处理批量测试点生成，返回 (data_list, all_ok, first_err)。
+    并发处理批量测试点生成，返回 (data_list, all_ok, first_err, any_ok)。
     """
     items_list = list(items or [])
 
@@ -407,7 +580,8 @@ async def _generate_testpoints_concurrent(items: List[ItemPointRAG], max_workers
             if (not ok) and err:
                 first_err = err
                 break
-    return data_list, all_ok, first_err
+    any_ok = any(ok for (d, ok, err) in results)
+    return data_list, all_ok, first_err, any_ok
 @app.post("/test_agent/v1/test_point")
 async def generate_testpoints_rag(
     body: TestPointBatchBody = Body(
@@ -450,12 +624,12 @@ async def generate_testpoints_rag(
     for it in items:
         setattr(it, 'mode', mode_val)
 
-    data_list, all_ok, err_msg = await _generate_testpoints_concurrent(items, max_workers=5)
+    data_list, all_ok, err_msg, any_ok = await _generate_testpoints_concurrent(items, max_workers=5)
 
     return JSONResponse({
-        'code': '000000' if all_ok else '000010',
-        'success': bool(all_ok),
-        'message': '' if all_ok else f'部分或全部生成失败: {err_msg}',
+        'code': '000000' if any_ok else '000010',
+        'success': bool(any_ok),
+        'message': 'success' if all_ok else (f'部分成功、部分失败: {err_msg}' if any_ok else f'全部生成失败: {err_msg}'),
         'time_stamp': datetime.now().isoformat(timespec='seconds'),
         'data': data_list
     })
@@ -559,7 +733,7 @@ async def initialize_rag(request: dict) -> Response:
 # 并发处理测试用例生成（不使用RAG时同样适用）
 async def _generate_testcases_concurrent(items: List[ItemCaseRAG], max_workers: int = 5) -> tuple:
     """
-    并发处理批量测试用例生成，返回 (data_list, all_ok, first_err)。
+    并发处理批量测试用例生成，返回 (data_list, all_ok, first_err, any_ok)。
     """
     items_list = list(items or [])
 
@@ -571,6 +745,7 @@ async def _generate_testcases_concurrent(items: List[ItemCaseRAG], max_workers: 
             test_point_id_val = getattr(item, 'test_point_id', '')
             demand_list_id_val = getattr(item, 'demand_list_id', '')
             test_case_name_val = ''
+            precondition_val = ''
             test_case_type_val = ''
             test_case_steps_val: List[dict] = []
             retrieved_count_val = 0
@@ -585,6 +760,7 @@ async def _generate_testcases_concurrent(items: List[ItemCaseRAG], max_workers: 
                 if 'test_case_name' in d or 'test_case_steps' in d:
                     test_case_name_val = d.get('test_case_name', '')
                     test_case_type_val = d.get('test_case_type', '')
+                    precondition_val = d.get('precondition', '')
                     test_case_steps_val = d.get('test_case_steps', []) or []
                 elif 'test_case' in d:
                     test_case = d.get('test_case')
@@ -596,6 +772,7 @@ async def _generate_testcases_concurrent(items: List[ItemCaseRAG], max_workers: 
                                 first = parsed[0] if isinstance(parsed[0], dict) else {}
                                 test_case_name_val = first.get('testCaseName') or ''
                                 test_case_type_val = first.get('testCaseType') or ''
+                                precondition_val = first.get('precondition') or ''
                                 steps = first.get('steps', [])
                                 norm_steps = []
                                 for s in steps or []:
@@ -619,6 +796,7 @@ async def _generate_testcases_concurrent(items: List[ItemCaseRAG], max_workers: 
                 'test_point_id': test_point_id_val,
                 'demand_list_id': demand_list_id_val,
                 'test_case_name': test_case_name_val,
+                'precondition': precondition_val,
                 'test_case_type': test_case_type_val,
                 'test_case_steps': test_case_steps_val,
                 'retrieved_count': retrieved_count_val,
@@ -630,6 +808,7 @@ async def _generate_testcases_concurrent(items: List[ItemCaseRAG], max_workers: 
                 'test_point_id': getattr(item, 'test_point_id', ''),
                 'demand_list_id': getattr(item, 'demand_list_id', ''),
                 'test_case_name': '',
+                'precondition': '',
                 'test_case_type': '',
                 'test_case_steps': [],
                 'retrieved_count': 0,
@@ -649,7 +828,8 @@ async def _generate_testcases_concurrent(items: List[ItemCaseRAG], max_workers: 
             if (not ok) and err:
                 first_err = err
                 break
-    return data_list, all_ok, first_err
+    any_ok = any(ok for (d, ok, err) in results)
+    return data_list, all_ok, first_err, any_ok
 
 # @app.post("/test_agent/v1/test_case")
 # async def generate_testcases(itemcase: ItemCase) -> Response:
@@ -706,12 +886,12 @@ async def generate_testcases_rag(
     for it in items:
         setattr(it, 'mode', mode_val)
 
-    data_list, all_ok, err_msg = await _generate_testcases_concurrent(items, max_workers=5)
+    data_list, all_ok, err_msg, any_ok = await _generate_testcases_concurrent(items, max_workers=5)
 
     return JSONResponse({
-        'code': '000000' if all_ok else '000010',
-        'success': bool(all_ok),
-        'message': '' if all_ok else f'部分或全部生成失败: {err_msg}',
+        'code': '000000' if any_ok else '000010',
+        'success': bool(any_ok),
+        'message': 'success' if all_ok else (f'部分成功、部分失败: {err_msg}' if any_ok else f'全部生成失败: {err_msg}'),
         'time_stamp': datetime.now().isoformat(timespec='seconds'),
         'data': data_list
     })

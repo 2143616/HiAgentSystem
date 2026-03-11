@@ -46,7 +46,9 @@ class DialogItem(BaseModel):
 class ItemPointRAG(BaseModel):
     """RAG增强的测试点参数模型"""
     demand_list_id: Optional[str] = ""
-    demand_list_description: str = Field(default='编写2条数据申请-新增申请的功能的测试点', description="需求描述", max_length=200)
+    demand_list_description: str = Field(
+        # default='编写2条数据申请-新增申请的功能的测试点', description="需求描述", 
+        max_length=200)
     sys_name: Optional[str] = ""
     func_module: Optional[str] = ""
     func_module_desc: Optional[str] = ""

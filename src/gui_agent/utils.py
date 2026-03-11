@@ -215,7 +215,7 @@ def predict_yolo(image_path, yolo_url):
         return None
     return resp.json()["data"][0]
 
-def predict_ocr(image_path, ocr_url):    
+def predict_ocr_old_old(image_path, ocr_url):    
     client = triton_grpc.InferenceServerClient(ocr_url)
     input_ = {"file": ocr_utils.prepare_input_file(image_path)}
     input_["fileType"] = 1
@@ -227,6 +227,79 @@ def predict_ocr(image_path, ocr_url):
         ocr_res = ocr_response["result"]["ocrResults"][0]["prunedResult"]
     return ocr_res
 
+def predict_ocr_old(image_path: str, ocr_url: str):
+    """
+    通过 Triton HTTP v2 做 OCR，返回字段与原 gRPC 完全一致
+    :return: ocr_response["result"]["ocrResults"][0]["prunedResult"]  或 None
+    """
+    # 1. 裸 base64（去掉 data: 前缀）
+    with open(image_path, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode().replace("\n", "")
+
+    # 2. 构造 Triton v2 请求体
+    inner = json.dumps({"file": b64, "fileType": 1}, separators=(",", ":"))
+    body = {
+        "inputs": [{
+            "name": "input",
+            "shape": [1, 1],
+            "datatype": "BYTES",
+            "data": [inner]
+        }],
+        "outputs": [{"name": "output"}]
+    }
+
+    # 3. 发送
+    try:
+        rsp = requests.post(ocr_url,
+                            headers={"Content-Type": "application/json"},
+                            data=json.dumps(body),
+                            timeout=15)
+        rsp.raise_for_status()
+    except requests.RequestException as e:
+        print("ocr server error. ", e)
+        return None
+
+    # 4. 解析
+    try:
+        ocr_response = json.loads(rsp.json()["outputs"][0]["data"][0])
+    except Exception as e:
+        print("ocr server error. ", e)
+        return None
+
+    if ocr_response["errorCode"] != 0:
+        print("ocr server error. ", ocr_response["errorCode"])
+        return None
+
+    # 5. 返回与老代码完全一致的结构
+    return ocr_response["result"]["ocrResults"][0]["prunedResult"]
+
+def predict_ocr(image_path, ocr_url):
+    # 1. 裸 base64（去掉 data: 前缀）
+    try:
+        with open(image_path, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode().replace("\n", "")
+    except Exception as e:
+        print("[ERROR] OCR: base64 转码失败")
+        return None
+    # 2. 构造请求
+    try:
+        rsp = requests.post(ocr_url, json={"image": b64}, timeout=30)
+    except requests.exceptions.Timeout:
+        print("[ERROR] OCR请求超时")
+        return None
+    except requests.exceptions.ConnectionError:
+        print("[ERROR] 无法连接到OCR服务，请确认接口已启动")
+        return None
+    except Exception as e:
+        print(f"[ERROR] 请求失败：{e}")
+        return None
+    # 解析
+    try:
+        ocr_response = rsp.json()["data"]
+        return ocr_response
+    except Exception as e:
+        print(f"[ERROR] OCR解析失败. {e}")
+        return None
 
 def remove_overlap(boxes, iou_threshold, ocr_bbox=None):
     '''

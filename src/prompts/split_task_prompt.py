@@ -8,9 +8,45 @@ Date    : 2025-12-08
 
 NAV_SYSTEM = """You are an assistant trained to navigate the {_APP} screen. 
 Given a task and a ScreenShot, extract task as a title, and split the task into executable actions.
-Here is the action space:
+Here is Action Space:
 {_ACTION_SPACE}
 """
+
+def get_nav_schema(device="web"):
+    if device=="web":
+        action_space = ["INPUT","CLICK","SELECT","HOVER","WAIT","KEYBOARD","SCROLL","GET_CAPTCHA","ASSERTION_ICON","ASSERTION_TEXT","OPEN_URL"]
+    else:
+        action_space = ["TAP","PRESS","INPUT","KEYBOARD","API_CALL","SWIPE","SWIPE_UNTIL_FIND","WAIT","GET_CAPTCHA","ASSERTION_ICON","ASSERTION_TEXT"]
+
+    NAV_SCHEMA = {
+        "type": "object",
+        "properties": {
+            "user_summary": {"type": "string", "description": "用一句话中文总结用户需求"},
+            "list": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "num": {"type": "integer", "description": "步骤序号,从1开始递增,禁止重复"},
+                        "description": {"type": "string", "description": "步骤描述，中文"},
+                        "action": {
+                            "type": "string",
+                            "enum": action_space
+                        },
+                        "variableName": {"type": "string", "nullable": True},
+                        "variableValue": {"type": "string", "nullable": True},          
+                        "element": {"type": "boolean"},
+                        "expected_res": {"type": "string"}
+                    },
+                "required": ["num", "action", "description", "variableName", "variableValue", "element", "expected_res"],
+                "additionalProperties": False
+                }
+            }
+        },
+        "required": ["user_summary", "list"],
+        "additionalProperties": False
+    }
+    return NAV_SCHEMA
 
 
 NAV_FORMAT =  """
@@ -29,6 +65,10 @@ Here is output format:
 }]
 }
 ```
+Important:
+- 只返回纯 JSON，不要夹杂任何代码、函数调用标记或解释。
+- 若某步骤无需变量，variableName 与 variableValue 必须填 null，禁止编造不存在的变量。
+- description 用简洁中文短语，禁止出现英文代码、HTML、JavaScript 或 <tool_call> 等字符。
 """
 
 ACTION_MAP = {
@@ -87,55 +127,12 @@ Output should be like:
 },
 {
 "num": 3,
-"action": "GET_CAPTCHA",
-"description": "call a tool to identify the captcha.",
-"variableName": None,
-"variableValue": None,
-"element": True,
-"expected_res": "成功获取验证码"
-},
-{
-"num": 4,
-"action": "INPUT",
-"description": "Input the verification code recognized in the previous step.",
-"variableName": None,
-"variableValue": None,
-"element": True,
-"expected_res": "验证码输入框已输入内容"
-},
-{
-"num": 5,
 "action": "CLICK",
 "description": "click on the button named load system.",
 "variableName": None,
 "variableValue": None,
 "element": True,
 "expected_res": "登录成功，页面跳转至系统界面"
-}]
-}
-
-And here is another example:
-Task instruction is: "swipe the screen to the right and open the wechat app."
-Output should be like:
-{
-"user_summary": "find and open wechat",
-"list":[{
-"num": 1,
-"action": SWIPE_UNTIL_FIND,
-"description": "swipe the screen to the right until find the wechat app.",
-"variableName": "direction and APP name",
-"variableValue": "Right, wechat",
-"element": False,
-"expected_res": "当前页面显示有wechat图标"
-},
-{
-"num": 2,
-"action": CLICK,
-"description": "click on the icon named wechat."
-"variableName": "APP name",
-"variableValue": "wechat",
-"element": True,
-"expected_res": "打开图标，进入wechat主页面"
 }]
 }
 
