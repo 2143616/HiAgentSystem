@@ -289,13 +289,10 @@ async def generate_messages(
         required_item_fields = [
             "fieldName",
             "fieldChn",
-            "type",
-            "length",
-            "required",
             "fieldDesc",
-            "dataRule",
             "pointRule",
         ]
+        one_of_item_fields = ["type", "required", "valueRange", "length", "enumValue", "dataRule"]
         if "requestList" not in request:
             return _err("缺少必要参数: requestList")
         requestList = request["requestList"]
@@ -331,9 +328,22 @@ async def generate_messages(
                     or (isinstance(item.get(k), str) and (not str(item.get(k)).strip()))
                 ]
                 if missing:
-                    return _err(f"缺少必要参数: {','.join(missing)}")
+                    return _err(
+                        f"缺少必要参数: {','.join(missing)}。完整请求: {json.dumps(item, ensure_ascii=False)}"
+                    )
 
-                if "valueRange" in item and not isinstance(item.get("valueRange"), str):
+                has_one_of = any(
+                    (k in item)
+                    and (item.get(k) is not None)
+                    and (not isinstance(item.get(k), str) or str(item.get(k)).strip())
+                    for k in one_of_item_fields
+                )
+                if not has_one_of:
+                    return _err(
+                        f"type、required、valueRange、length、enumValue、dataRule 至少有一个非空。完整请求: {json.dumps(item, ensure_ascii=False)}"
+                    )
+
+                if "valueRange" in item and item.get("valueRange") is not None and not isinstance(item.get("valueRange"), str):
                     return _err("valueRange 必须是字符串")
                 if "valueRange" in item and str(item.get("valueRange") or "").strip():
                     try:

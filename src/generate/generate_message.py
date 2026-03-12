@@ -55,18 +55,28 @@ def _call_llm_json(schema_name: str, schema_obj: dict, messages: list, temperatu
         MODEL_GENERATE_MESSAGE,
     )
 
+    request_body = {
+        "model": MODEL_GENERATE_MESSAGE,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": schema_name, "schema": schema_obj},
+        },
+        "messages": messages,
+        "stream": False,
+    }
+    logger.info("[GenerateMessage] 模型请求body: %s", json.dumps(request_body, ensure_ascii=False))
+
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
     try:
         completion = client.chat.completions.create(
-            model=MODEL_GENERATE_MESSAGE,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {"name": schema_name, "schema": schema_obj},
-            },
-            messages=messages,
-            stream=False,
+            model=request_body["model"],
+            temperature=request_body["temperature"],
+            max_tokens=request_body["max_tokens"],
+            response_format=request_body["response_format"],
+            messages=request_body["messages"],
+            stream=request_body["stream"],
         )
     except Exception as e:
         status_code = getattr(e, "status_code", None)
@@ -2413,6 +2423,37 @@ async def fun_batch_inference(input_list ,true_json):
                         items.append({"ruleDesc": "无效值检查-类型不符", "testCase": "abc", "expectedResult": "错误"})
                         if not items:
                             continue
+                        ll.extend(_ensure_invalid_value_extras(value, items))
+                        continue
+                    if ('string' in field_type) or ('char' in field_type):
+                        enum_list = _parse_enum_list(value.get('enumValue', ''))
+                        data_rule = str(value.get('dataRule', '') or '').strip()
+                        if enum_list:
+                            ok_val = random.choice(enum_list)
+                        elif data_rule:
+                            ok_val = _generate_value_by_rule(data_rule)
+                            if not _satisfy_data_rule(ok_val, data_rule):
+                                ok_val = _sample_valid_non_empty_value(value)
+                        else:
+                            ok_val = _sample_valid_non_empty_value(value)
+                        if not isinstance(ok_val, str):
+                            ok_val = str(ok_val)
+
+                        items = [{"ruleDesc": "无效值检查-正确样例", "testCase": ok_val, "expectedResult": "正确"}]
+
+                        if enum_list:
+                            bad = _gen_invalid_value_not_in_enum(enum_list, field_type)
+                            if bad is None:
+                                bad = "invalid"
+                        elif data_rule:
+                            bad = _gen_invalid_value_by_rule(value)
+                            if bad is None:
+                                bad = "invalid"
+                        else:
+                            bad = "invalid"
+                        if not isinstance(bad, str):
+                            bad = str(bad)
+                        items.append({"ruleDesc": "无效值检查-错误样例", "testCase": bad, "expectedResult": "错误"})
                         ll.extend(_ensure_invalid_value_extras(value, items))
                         continue
                 # 数值边界检查：整数字段生成边界及邻近值
