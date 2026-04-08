@@ -1,0 +1,3 @@
+2026-04-01 17:18:34,179 [INFO] BaseAgent: BaseAgent [TestOutlineAgent] 初始化...
+2026-04-01 17:18:36,532 [DEBUG] BaseAgent: Agent 引擎初始化成功
+2026-04-02 08:33:24,692 [ERROR] BaseAgent: Agent 流式执行失败：Connection error.

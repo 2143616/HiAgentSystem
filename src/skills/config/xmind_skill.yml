@@ -1,0 +1,19 @@
+# xmind registry yaml file
+version: "1.0.0"
+skills:
+  - name: "xmind_converter"
+    version: "1.0.0"
+    tags: ["xmind", "general"]
+    description: "XMind 文件与 JSON 格式互转工具"
+    module_path: "src.skills.general.xmind.xmind_skill" # Python 导入路径
+    dependencies: ["xmind"]
+    functions:
+      - name: "xmind_to_json"
+        description: "将原生.xmind 文件解析为 JSON 结构"
+        args_schema:
+          file_path: "string (required): xmind 文件路径"
+      - name: "json_to_xmind"
+        description: "将 JSON 结构生成为原生.xmind 文件"
+        args_schema:
+          json_data: "object (required): 符合 XMind 结构的 JSON"
+          file_name: "string (required): 输出文件名，不包含扩展名"
