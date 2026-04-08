@@ -1,0 +1,22 @@
+### 日志配置
+Log:
+  log_dir: "logs"  #日志文件保存目录
+  filename: "test_agent.log"  # 日志文件名
+  level: "DEBUG" # DEBUG, INFO, WARNING, ERROR
+  rotation:  # 日志文件切分方式
+    mode: "time"  # time / size
+    when: "D"  # 按天切分
+    interval: 7  # 切分频率
+    backup_count: 180      # 保留最近 180 份（180 天）
+    # mode="size" 时,配置 max_bytes 参数,删去 when, interval 参数
+  console: true  # 控制台是否输出
+
+### LLM 配置
+LLM:
+  url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  model_name: "qwen-plus-latest"
+  api_key: "sk-4f518994213948d3b073be159718389b"
+
+### 文件配置
+FileUrl:
+  base_dir: "files"  # 基础输出目录
