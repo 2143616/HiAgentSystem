@@ -2,20 +2,21 @@
 # -*- coding: utf-8 -*-
 """
 Project : HiAgentSystem
-Tool    : doc2json — Word 文档解析，基于 pypandoc 提取标题和正文，输出紧凑 JSON
+Tool    : doc2json — Word 文档解析，基于 python-docx 提取标题和正文，输出紧凑 JSON
 Author  : hyl
-Date    : 2026-06-15
+Date    : 2026-06-17
 
-依赖: pip install pypandoc + pandoc
+依赖: pip install python-docx
 """
 
 import json
 import logging
 import os
+import re
 import sys
 from typing import Any
 
-import pypandoc
+from docx import Document
 
 logger = logging.getLogger(__name__)
 
@@ -23,142 +24,58 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 
 
 # ================================================================
-#  Inline 文本提取
+#  工具函数
 # ================================================================
 
-_INLINE_SKIP = {"Math", "RawInline", "Note"}
-_INLINE_SPACE = {"Space", "SoftBreak", "LineBreak"}
-_INLINE_RECURSE_C1 = {"Link", "Quoted", "Cite", "Span"}
-
-
-def _inlines_to_text(inlines) -> str:
-    """递归提取 inline 元素的纯文本。"""
-    '''
-    # 1. 转为空格的节点：换行、软换行、空格
-            _INLINE_SPACE = {"Space", "SoftBreak", "LineBreak"}
-    # 2. 直接跳过、不提取文本的节点：公式、脚注、原始代码等
-            _INLINE_SKIP = {"Math", "RawInline", "Note"}
-    # 3. 内容在 c[1] 位置、需要递归解析的节点：链接、引用、文献、行内容器等
-            _INLINE_RECURSE_C1 = {"Link", "Quoted", "Cite", "Span"}
-    '''
-    # 本身是字符串，直接返回
-    if isinstance(inlines, str):
-        return inlines
-    # 既不是字符串、也不是列表：转为字符串，空值返回空串
-    if not isinstance(inlines, list):
-        return str(inlines) if inlines else ""
-
-    parts = []
-    for el in inlines:
-        # 元素是纯文本字符串，直接加入结果
-        if isinstance(el, str):
-            parts.append(el)
-            continue
-        # 只处理字典节点，其他类型直接丢弃
-        if not isinstance(el, dict):
-            continue
-        t = el.get("t", "")#节点类型
-        c = el.get("c", "")#节点内容
-
-        if t == "Str":
-            parts.append(str(c))
-        elif t in _INLINE_SPACE:
-            parts.append(" ")
-        elif t in _INLINE_SKIP:
-            continue
-        elif t == "Image":
-            continue
-            #parts.append(c[0][0] if isinstance(c, list) and c and c[0] and isinstance(c[0], list) else "")
-        elif t == "Code":
-            continue
-            #parts.append(str(c[1]) if isinstance(c, list) and len(c) > 1 else str(c))
-        elif t in _INLINE_RECURSE_C1:
-            continue
-            #parts.append(_inlines_to_text(c[1]) if isinstance(c, list) and len(c) > 1 else "")
-        else:
-            # Emph, Strong, Underline, Strikeout, SmallCaps, Superscript, Subscript 等
-            parts.append(_inlines_to_text(c))
-
-    return " ".join("".join(parts).split())
-
-
-# ================================================================
-#  Block 文本提取
-# ================================================================
-
-def _block_to_text(block) -> str:
-    """从单个 pandoc block 提取纯文本。"""
-    # 字符串直接返回
-    if isinstance(block, str):
-        return block
-    # 非字符串、非字典：转为字符串，空对象返回空串
-    if not isinstance(block, dict):
-        return str(block) if block else ""
-    t = block.get("t", "")#类型
-    c = block.get("c", [])#内容
-    #普通段落 / 纯文本块
-    if t in ("Para", "Plain"):
-        return _inlines_to_text(c)
-    #块引用 BlockQuote（整段引用）
-    if t == "BlockQuote":
-        return " ".join(txt for b in c if (txt := _block_to_text(b))).strip()
-    #行块 LineBlock（多行文本块）
-    if t == "LineBlock":
-        return " ".join(_inlines_to_text(line) for line in c)
-    if t == "Div":
-        return " ".join(_block_to_text(b) for b in c)
-    if t in ("Figure", "HorizontalRule","CodeBlock","BulletList","OrderedList"):
-        return ""
-    return ""
+def _heading_level(style_name: str) -> int | None:
+    """从段落样式名中提取标题级别，非标题返回 None。"""
+    # 匹配英文 Heading N 或中文 标题 N（可能嵌套在长样式名中，如 "样式 标题 2 + 宋体"）
+    m = re.search(r'(?:[Hh]eading|标题)\s*(\d+)', style_name)
+    # 三元表达式：匹配对象存在则转数字返回，否则返回None
+    return int(m.group(1)) if m else None
 
 
 # ================================================================
 #  章节树构建
 # ================================================================
 
-def _build_sections(blocks: list) -> list[dict[str, Any]]:
-    """只处理 Header 和 Para，其余跳过。"""
-    sections: list[dict[str, Any]] = []# 最终根节点列表（顶层标题集合
-    stack: list[dict[str, Any]] = []# 栈：保存当前路径上的标题节点，用于层级挂载
-    levels: list[int] = []# 栈对应标题级别，和 stack 一一对应
-    #分支 1：处理 Header 标题节点
-    for block in blocks:#读取块的类型
-        t = block.get("t", "")
-        # 1. 提取标题级别 & 标题文本
-        if t == "Header":
-            level = block["c"][0]
-            text = _inlines_to_text(block["c"][2])
-            if not text:
-                continue
-            # 2. 构造标题节点结构
-            node = {"title": text, "content": []}
-            # 3. 层级回溯：弹出栈中级别 >= 当前级别的标题（向上找父节点）
+def _build_sections(paragraphs) -> list[dict[str, Any]]:
+    """遍历 docx 段落，构建 {title, content} 章节树。"""
+    sections: list[dict[str, Any]] = []     # 最终根章节列表，顶层一级标题都存在这里
+    stack: list[dict[str, Any]] = []        # 栈：保存当前所有祖先标题节点（路径链）
+    levels: list[int] = []                  # 栈对应每个标题的层级，和stack一一对应
+
+    #遍历所有段落，跳过空文本
+    for para in paragraphs:
+        text = para.text.strip()
+        if not text:
+            continue
+        #判断是否为标题以及标题等级
+        level = _heading_level(para.style.name)
+        if level is not None:
+            # --- 标题节点 ---
+            node: dict[str, Any] = {"title": text, "content": []}
+            # 循环弹出栈中层级 >= 当前level的标题（同级/上级全部出栈）
             while levels and levels[-1] >= level:
                 levels.pop()
                 stack.pop()
-            # 4. 挂载当前标题节点
-            if stack:# 栈不为空：当前节点挂载到栈顶节点的 content 下（子标题）
+            if stack:# 栈非空：当前标题作为栈顶标题的子节点
                 stack[-1]["content"].append(node)
-            else:# 栈为空：当前是顶层标题，加入根列表
+            else:# 栈为空：当前标题是顶层一级标题，放入根sections
                 sections.append(node)
             stack.append(node)
             levels.append(level)
-        #分支 2：处理 Para 普通段落
-        elif t == "Para":
-            text = _inlines_to_text(block["c"])
-            if not text:
-                continue
-            # 构造段落叶子节点
+        else:
+            # --- 普通段落 ---
             leaf = {"text": text}
-            # 三种挂载优先级
-            if stack:# 1. 存在标题栈 → 挂载到当前最新标题下
+            if stack:# 1. 存在标题栈：挂到最后一级标题的content里
                 stack[-1]["content"].append(leaf)
-            elif sections:# 2. 无标题栈、但已有顶层节点 → 追加到最后一个顶层节点
+            elif sections:# 2. 栈空但已有顶层章节：追加到最后一个顶层章节末尾
                 sections[-1].setdefault("content", []).append(leaf)
-            else:# 3. 文档开头无任何标题，直接创建「前言」顶层节点
+            else:# 3. 完全没有任何标题：自动创建「前言」顶层章节存放正文
                 sections.append({"title": "前言", "content": [leaf]})
 
-    # 递归清理空 content
+    # 清理空 content
     def _clean(nodes):
         for n in nodes:
             if not n.get("content"):
@@ -182,10 +99,10 @@ def _validate_docx(path: str):
 
 
 def convert_docx_to_json(file_path: str) -> dict[str, Any]:
-    """将 .docx 通过 pandoc 转换为结构化 JSON。"""
+    """将 .docx 转换为结构化 JSON。"""
     _validate_docx(file_path)
-    ast = json.loads(pypandoc.convert_file(file_path, "json"))
-    return {"sections": _build_sections(ast["blocks"])}
+    doc = Document(file_path)
+    return {"sections": _build_sections(doc.paragraphs)}
 
 
 def docx_to_json_file(file_path: str, output_path: str = None) -> str:
