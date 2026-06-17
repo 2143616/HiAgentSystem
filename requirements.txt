@@ -1,0 +1,11 @@
+fastapi==0.116.1
+uvicorn==0.35.0
+pydantic==2.12.4
+PyYAML==6.0.2
+langchain==0.3.27
+langchain-core==0.3.83
+langchain-openai==0.3.35
+langgraph==0.2.76
+xmind
+py2neo
+tqdm

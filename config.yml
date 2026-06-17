@@ -11,11 +11,56 @@ Log:
     # mode="size" 时,配置 max_bytes 参数,删去 when, interval 参数
   console: true  # 控制台是否输出
 
+### 向量库配置
+Database:
+  # url: "192.168.0.87:29530"
+  # token: "root:nlpteam666."
+
+  #url: "38.62.87.33:19530"
+  #token: "root:cvteam666."
+  #db_name: "TestAgent"
+
+  url: "127.0.0.1:19530"#hyl改
+  token: "root:cvteam666."
+  db_name: "default"
+
+  # url: "127.0.0.1:19530"
+  # token: ""
+  # db_name: "default"
+
 ### LLM 配置
 LLM:
+  ## jbf
+  # url: "http://192.168.0.87:20110/v1"
+  # model_name: "qwen3vl"
+  # api_key: "no-api-key"
+  # huishang
+  # url: "http://38.63.186.100:32101/qwen3vl-cu128/v1"
+  # model_name: "Qwen3-VL-8B-Instruct"
+  # api_key: "-"
+
+
+#  url: "http://38.63.186.101:32101/qwen3235b/v1"
+#  model_name: "Qwen3-235B-A22B-Instruct-2507"
+#  api_key: "-"
+
   url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
-  model_name: "qwen-plus-latest"
-  api_key: "sk-4f518994213948d3b073be159718389b"
+  model_name: "qwen-max"
+  api_key: "sk-4e9b07fae5684fa78f30972257de3e91"
+
+
+### 本地 embedding/rerank 统一服务
+local_embedding:
+  backend: "dashscope"  # local / dashscope
+  # url: "http://192.168.0.87:20120"
+  # url: "http://38.62.184.14:20120"
+  url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  rerank_url: ""  # 重排服务地址（为空则跳过 rerank）
+  api_key: "sk-4e9b07fae5684fa78f30972257de3e91"
+  embedding_model: "text-embedding-v3"
+  embedding_dim: 1024
+  rerank_batch_size: 8
+  rerank_max_length: 512
 
 ### 文件配置
 FileUrl:

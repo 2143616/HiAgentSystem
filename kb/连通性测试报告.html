@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识库 OpenAPI 连通性测试报告 — test_api.py</title>
+<style>
+  :root {
+    --success: #2e7d32; --success-bg: #e8f5e9; --success-border: #a5d6a7;
+    --partial: #e65100; --partial-bg: #fff3e0; --partial-border: #ffcc80;
+    --error:   #c62828; --error-bg:   #ffebee; --error-border:   #ef9a9a;
+    --gray:    #546e7a; --gray-bg:    #eceff1; --gray-border:    #b0bec5;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: #f5f7fa; color: #263238; line-height: 1.6; padding: 24px 16px; }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  /* ── Header ── */
+  header { text-align: center; margin-bottom: 32px; }
+  header h1 { font-size: 28px; color: #1a237e; margin-bottom: 4px; }
+  header p  { color: #607d8b; font-size: 14px; }
+
+  /* ── Summary cards ── */
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+  .summary .card { border-radius: var(--radius); padding: 20px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .card .num { font-size: 36px; font-weight: 700; }
+  .card .lbl { font-size: 13px; color: #607d8b; margin-top: 2px; }
+  .card.total  { background: #fff; border: 1px solid #cfd8dc; }
+  .card.ok     { background: var(--success-bg); border: 1px solid var(--success-border); }
+  .card.part   { background: var(--partial-bg); border: 1px solid var(--partial-border); }
+  .card.err    { background: var(--error-bg);   border: 1px solid var(--error-border); }
+  .card.ok  .num { color: var(--success); }
+  .card.part .num { color: var(--partial); }
+  .card.err  .num { color: var(--error); }
+
+  /* ── Legend ── */
+  .legend { display: flex; gap: 24px; margin-bottom: 24px; flex-wrap: wrap; font-size: 13px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .badge.ok    { background: var(--success-bg); color: var(--success); }
+  .badge.part  { background: var(--partial-bg); color: var(--partial); }
+  .badge.err   { background: var(--error-bg);   color: var(--error); }
+
+  /* ── API section ── */
+  .api-section { background: #fff; border-radius: var(--radius); box-shadow: 0 1px 6px rgba(0,0,0,.06); margin-bottom: 24px; overflow: hidden; }
+  .api-header { padding: 16px 24px; display: flex; align-items: center; gap: 14px; cursor: pointer; user-select: none; border-bottom: 1px solid #e0e0e0; }
+  .api-header:hover { background: #fafafa; }
+  .api-header .idx { width: 32px; height: 32px; border-radius: 50%; background: #1a237e; color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .api-header .name { font-size: 17px; font-weight: 600; flex: 1; }
+  .api-header .counts { display: flex; gap: 12px; font-size: 12px; }
+  .api-body { padding: 20px 24px; }
+  .api-body.collapsed { display: none; }
+
+  /* ── Table ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead th { text-align: left; padding: 10px 12px; background: var(--gray-bg); color: var(--gray); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid #cfd8dc; }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  tbody tr:hover td { background: #fafbfc; }
+  .td-cat { width: 72px; }
+  .td-http { width: 64px; text-align: center; }
+  .td-desc { }
+  .td-assert { color: #546e7a; font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 12px; }
+  .td-line { width: 44px; text-align: right; color: #90a4ae; font-size: 11px; }
+
+  /* ── Collapse arrow ── */
+  .arrow { transition: transform .2s; font-size: 12px; color: #90a4ae; }
+  .arrow.open { transform: rotate(90deg); }
+
+  /* ── Footer ── */
+  footer { text-align: center; padding: 24px; color: #90a4ae; font-size: 12px; }
+
+  @media (max-width: 700px) {
+    .summary { grid-template-columns: repeat(2, 1fr); }
+    table { font-size: 12px; }
+    thead th, tbody td { padding: 8px 6px; }
+  }
+</style>
+<script>
+function toggle(id, arrow) {
+  const body = document.getElementById(id);
+  const el = document.getElementById(arrow);
+  body.classList.toggle('collapsed');
+  el.classList.toggle('open');
+}
+</script>
+</head>
+<body>
+
+<div class="container">
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <h1>📋 知识库 OpenAPI 连通性测试报告</h1>
+  <p>来源：<code>kb/openapi/test_api.py</code> &nbsp;|&nbsp; 基准路径：<code>/kb/openApi/testAsse</code> &nbsp;|&nbsp; 生成时间：2026-06-11</p>
+</header>
+
+<!-- ═══════════ 统计卡片 ═══════════ -->
+<div class="summary">
+  <div class="card total">
+    <div class="num">31</div>
+    <div class="lbl">测试用例总数</div>
+  </div>
+  <div class="card ok">
+    <div class="num">14</div>
+    <div class="lbl">成功响应（200 + success=true）</div>
+  </div>
+  <div class="card part">
+    <div class="num">2</div>
+    <div class="lbl">部分失败（200 但有 failList）</div>
+  </div>
+  <div class="card err">
+    <div class="num">15</div>
+    <div class="lbl">错误响应（400/500 + success=false）</div>
+  </div>
+</div>
+
+<div class="legend">
+  <span><i class="badge ok">成功</i> HTTP 200，<code>success=true</code>，所有条目正常处理</span>
+  <span><i class="badge part">部分失败</i> HTTP 200，<code>success=true</code>，但有部分条目落入 <code>failList</code></span>
+  <span><i class="badge err">错误</i> HTTP 400/500，<code>success=false</code>，请求级参数校验不通过</span>
+</div>
+
+<!-- ═══════════ 1. createAssets ═══════════ -->
+<div class="api-section">
+  <div class="api-header" onclick="toggle('body-1','arrow-1')">
+    <span class="idx">1</span>
+    <span class="name">createAssets — 批量创建资产库</span>
+    <span class="counts">
+      <span class="badge ok">成功 3</span>
+      <span class="badge part">部分失败 1</span>
+      <span class="badge err">错误 4</span>
+    </span>
+    <span id="arrow-1" class="arrow open">▶</span>
+  </div>
+  <div id="body-1" class="api-body">
+    <table>
+      <thead>
+        <tr><th class="td-cat">分类</th><th>描述</th><th class="td-http">HTTP</th><th>断言逻辑</th><th class="td-line">行号</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">创建单个资产库 — kbId + kbName + tags</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">114-115</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">批量创建 3 个资产库 — 循环生成 kbId_b0 / _b1 / _b2</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">117-121</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">幂等 — 重复 kbId 不报错，正常返回</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">123-124</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge part">部分失败</span></td>
+          <td class="td-desc">引用不存在的 parentId="no_such_parent"</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() 后 assert len(data["result"]["failList"]) ≥ 1</td>
+          <td class="td-line">135-139</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 assets 字段 — body={}</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">127,132-133</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">空 assets 数组 — body={"assets":[]}</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">128,132-133</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 kbId — assets 内只有 kbName 无 kbId</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">129,132-133</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 kbName — assets 内只有 kbId 无 kbName</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">130,132-133</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════ 2. uploadFiles ═══════════ -->
+<div class="api-section">
+  <div class="api-header" onclick="toggle('body-2','arrow-2')">
+    <span class="idx">2</span>
+    <span class="name">uploadFiles — 上传文件</span>
+    <span class="counts">
+      <span class="badge ok">成功 1</span>
+      <span class="badge err">错误 3</span>
+    </span>
+    <span id="arrow-2" class="arrow open">▶</span>
+  </div>
+  <div id="body-2" class="api-body">
+    <table>
+      <thead>
+        <tr><th class="td-cat">分类</th><th>描述</th><th class="td-http">HTTP</th><th>断言逻辑</th><th class="td-line">行号</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">正常上传 .xlsx 文件（带 kbId）→ 返回 fileId</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok(r) → status_code=200, success=true</td>
+          <td class="td-line">148-153</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 kbId — 上传文件但不传 kbId 参数</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">157-161</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">无文件 — 只传 kbId，不附加文件</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">163-165</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">不存在的 kbId — 上传到 fake_kb_not_exist</td>
+          <td class="td-http">400/500</td>
+          <td class="td-assert">assert r.status_code in (400, 500)</td>
+          <td class="td-line">168-172</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════ 3. status ═══════════ -->
+<div class="api-section">
+  <div class="api-header" onclick="toggle('body-3','arrow-3')">
+    <span class="idx">3</span>
+    <span class="name">status — 查询文件状态</span>
+    <span class="counts">
+      <span class="badge ok">成功 2</span>
+      <span class="badge err">错误 2</span>
+    </span>
+    <span id="arrow-3" class="arrow open">▶</span>
+  </div>
+  <div id="body-3" class="api-body">
+    <table>
+      <thead>
+        <tr><th class="td-cat">分类</th><th>描述</th><th class="td-http">HTTP</th><th>断言逻辑</th><th class="td-line">行号</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">查询已有文件 — 返回当前处理状态码</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">181-184</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">查询不存在的 fileId — 返回 status=-1（不存在）</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() + assert st == -1 → 语义成功，业务层面标记"不存在"</td>
+          <td class="td-line">186-189</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 fileIds — body={}</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">191-193</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">空 fileIds — body={"fileIds":[]}</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">191-193</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════ 4. updateFileByFileId ═══════════ -->
+<div class="api-section">
+  <div class="api-header" onclick="toggle('body-4','arrow-4')">
+    <span class="idx">4</span>
+    <span class="name">updateFileByFileId — 替换更新文件</span>
+    <span class="counts">
+      <span class="badge ok">成功 1</span>
+      <span class="badge err">错误 3</span>
+    </span>
+    <span id="arrow-4" class="arrow open">▶</span>
+  </div>
+  <div id="body-4" class="api-body">
+    <table>
+      <thead>
+        <tr><th class="td-cat">分类</th><th>描述</th><th class="td-http">HTTP</th><th>断言逻辑</th><th class="td-line">行号</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">正常替换 — 上传新 .xlsx 替换已有 fileId</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok(r) → status_code=200, success=true</td>
+          <td class="td-line">205-209</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 fileId — 替换文件但不传 fileId</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">211-215</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">无文件 — 只传 fileId，不附加文件</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">217-218</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">不存在的 fileId — 替换 fake_file_not_exist</td>
+          <td class="td-http">400/500</td>
+          <td class="td-assert">assert r.status_code in (400, 500)</td>
+          <td class="td-line">220-224</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════ 5. search ═══════════ -->
+<div class="api-section">
+  <div class="api-header" onclick="toggle('body-5','arrow-5')">
+    <span class="idx">5</span>
+    <span class="name">search — 向量检索</span>
+    <span class="counts">
+      <span class="badge ok">成功 3</span>
+      <span class="badge err">错误 3</span>
+    </span>
+    <span id="arrow-5" class="arrow open">▶</span>
+  </div>
+  <div id="body-5" class="api-body">
+    <table>
+      <thead>
+        <tr><th class="td-cat">分类</th><th>描述</th><th class="td-http">HTTP</th><th>断言逻辑</th><th class="td-line">行号</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">dense 模式 — 稠密向量检索</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">234-239</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">sparse 模式 — 稀疏向量检索（BM25）</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">234-239</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">hybrid 模式 — 混合检索（dense_weight=0.7）</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">234-239</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 kbIds — body={"prompt":"x"} 无 kbIds</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">242,246-247</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 prompt — body={"kbIds":[...]} 无 prompt</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">243,246-247</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">空 kbIds — body={"kbIds":[], "prompt":"x"}</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">244,246-247</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════ 6. deleteFiles ═══════════ -->
+<div class="api-section">
+  <div class="api-header" onclick="toggle('body-6','arrow-6')">
+    <span class="idx">6</span>
+    <span class="name">deleteFiles — 批量删除文件</span>
+    <span class="counts">
+      <span class="badge ok">成功 3</span>
+      <span class="badge part">部分失败 1</span>
+      <span class="badge err">错误 2</span>
+    </span>
+    <span id="arrow-6" class="arrow open">▶</span>
+  </div>
+  <div id="body-6" class="api-body">
+    <table>
+      <thead>
+        <tr><th class="td-cat">分类</th><th>描述</th><th class="td-http">HTTP</th><th>断言逻辑</th><th class="td-line">行号</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">正常删除 — 传入 kbId + 有效 kbfileIdList</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">260-261</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">验证删除 — 再次查询该 fileId，status ≠ 22（处理成功）</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() + assert st != 22</td>
+          <td class="td-line">263-266</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge ok">成功</span></td>
+          <td class="td-desc">重复删除 — 对已删除的 fileId 再次删除（幂等）</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() → status_code=200, success=true</td>
+          <td class="td-line">278-279</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge part">部分失败</span></td>
+          <td class="td-desc">删除不存在的 fileId — fake_file_not_exist</td>
+          <td class="td-http">200</td>
+          <td class="td-assert">_ok() 后 assert "失败" in str(data["result"])</td>
+          <td class="td-line">274-276</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">空 kbfileIdList — body={"kbId":..., "kbfileIdList":[]}</td>
+          <td class="td-http">500</td>
+          <td class="td-assert">_fail(r, 500) → success=false</td>
+          <td class="td-line">268-269</td>
+        </tr>
+        <tr>
+          <td class="td-cat"><span class="badge err">错误</span></td>
+          <td class="td-desc">缺 kbId — body={"kbfileIdList":[...]} 无 kbId</td>
+          <td class="td-http">400</td>
+          <td class="td-assert">_fail(r, 400) → success=false</td>
+          <td class="td-line">271-272</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════ 设计语义说明 ═══════════ -->
+<div class="api-section">
+  <div class="api-header" onclick="toggle('body-note','arrow-note')">
+    <span class="idx" style="background:#4527a0;">📐</span>
+    <span class="name">三种响应类型的语义区分</span>
+    <span id="arrow-note" class="arrow open">▶</span>
+  </div>
+  <div id="body-note" class="api-body">
+    <table>
+      <thead>
+        <tr><th style="width:110px;">分类</th><th>HTTP 状态</th><th>success</th><th>场景含义</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge ok">成功响应</span></td>
+          <td>200</td>
+          <td>true</td>
+          <td>请求合法，所有条目均被成功处理。<strong>注意：</strong>包含业务语义上的"无结果"（如查询不存在的 fileId 返回 status=-1），这仍是成功响应。</td>
+        </tr>
+        <tr>
+          <td><span class="badge part">部分失败</span></td>
+          <td>200</td>
+          <td>true</td>
+          <td>请求格式合法，但<strong>部分条目</strong>因业务原因（父节点不存在、文件不存在）处理失败，被收集到 <code>result.failList</code>。API 不会因部分失败而整体拒绝请求。</td>
+        </tr>
+        <tr>
+          <td><span class="badge err">错误响应</span></td>
+          <td>400/500</td>
+          <td>false</td>
+          <td>请求级参数不合法（缺必填字段、空数组），<strong>整个请求被拒绝</strong>，不做任何业务处理。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════ 关键设计模式 ═══════════ -->
+<div class="api-section">
+  <div class="api-header" onclick="toggle('body-pattern','arrow-pattern')">
+    <span class="idx" style="background:#00695c;">🔑</span>
+    <span class="name">关键设计模式</span>
+    <span id="arrow-pattern" class="arrow open">▶</span>
+  </div>
+  <div id="body-pattern" class="api-body">
+    <table>
+      <thead>
+        <tr><th>模式</th><th>涉及接口</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>批量 + 部分失败</strong></td>
+          <td>createAssets, deleteFiles</td>
+          <td>批量操作中单条失败不影响其他条目；HTTP 200 返回，失败的条目入 <code>failList</code> / result 含"失败"。</td>
+        </tr>
+        <tr>
+          <td><strong>幂等性</strong></td>
+          <td>createAssets, deleteFiles</td>
+          <td>重复创建相同 kbId 或重复删除已删除文件，均不影响结果，不报错。</td>
+        </tr>
+        <tr>
+          <td><strong>参数校验前置</strong></td>
+          <td>所有接口</td>
+          <td>缺必填字段 / 空数组 → 400；服务端内部异常 → 500。校验在业务逻辑之前完成。</td>
+        </tr>
+        <tr>
+          <td><strong>语义成功 vs 技术成功</strong></td>
+          <td>status</td>
+          <td>查询不存在的 fileId 返回 HTTP 200 + status=-1，属于技术成功 + 业务"不存在"。</td>
+        </tr>
+        <tr>
+          <td><strong>容错状态码</strong></td>
+          <td>uploadFiles, updateFileByFileId</td>
+          <td>不存在的 kbId/fileId 接受 400 或 500（<code>assert r.status_code in (400, 500)</code>），不强制单一状态码。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  生成自 <code>kb/openapi/test_api.py</code> &nbsp;·&nbsp; 知识库 OpenAPI 连通性测试 &nbsp;·&nbsp; 2026-06-11
+</footer>
+
+</div>
+</body>
+</html>

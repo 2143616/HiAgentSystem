@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识库管理 API 文档 — kd-openApi.md</title>
+<style>
+  :root {
+    --c-primary: #1a237e; --c-success: #2e7d32; --c-warn: #e65100; --c-error: #c62828;
+    --c-get: #2196f3; --c-post: #4caf50; --c-put: #ff9800; --c-del: #f44336;
+    --bg-body: #f5f7fa; --bg-card: #fff; --bg-code: #f4f5f7;
+    --text: #263238; --muted: #607d8b; --border: #e0e0e0;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg-body); color: var(--text); line-height: 1.75; padding: 24px 16px; }
+  .container { max-width: 1120px; margin: 0 auto; }
+
+  /* ── Header ── */
+  header { text-align: center; margin-bottom: 36px; }
+  header h1 { font-size: 30px; color: var(--c-primary); margin-bottom: 6px; }
+  header .sub { color: var(--muted); font-size: 14px; }
+
+  /* ── TOC ── */
+  nav.toc { background: var(--bg-card); border-radius: var(--radius); padding: 20px 28px; margin-bottom: 32px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  nav.toc h2 { font-size: 18px; color: var(--c-primary); margin-bottom: 10px; }
+  nav.toc ol { padding-left: 22px; columns: 2; column-gap: 40px; }
+  nav.toc li { font-size: 13.5px; margin-bottom: 3px; }
+  nav.toc a { color: #1565c0; text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+
+  /* ── Sections ── */
+  section { background: var(--bg-card); border-radius: var(--radius); padding: 28px 32px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  section h2 { font-size: 22px; color: var(--c-primary); border-bottom: 2px solid #e8eaf6; padding-bottom: 10px; margin-bottom: 18px; }
+  section h3 { font-size: 17px; color: #283593; margin: 22px 0 10px; }
+  section h4 { font-size: 14.5px; color: #37474f; margin: 16px 0 8px; }
+
+  /* ── Inline code ── */
+  :not(pre) > code { font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 13px; background: var(--bg-code); padding: 2px 6px; border-radius: 3px; color: #37474f; }
+
+  /* ── Pre / JSON blocks ── */
+  pre { background: #263238; color: #eeffff; border-radius: var(--radius); padding: 16px 20px; overflow-x: auto; font-size: 13px; line-height: 1.55; margin: 12px 0; }
+  pre .kw  { color: #c792ea; }
+  pre .fn  { color: #82aaff; }
+  pre .str { color: #c3e88d; }
+  pre .cm  { color: #546e7a; font-style: italic; }
+  pre .num { color: #f78c6c; }
+
+  /* ── Tables ── */
+  .tbl-wrap { overflow-x: auto; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 600px; }
+  thead th { text-align: left; padding: 10px 12px; background: #eceff1; color: #455a64; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid #cfd8dc; white-space: nowrap; }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  tbody tr:hover td { background: #fafbfc; }
+
+  /* ── Badges ── */
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge.post { background: #e8f5e9; color: #2e7d32; }
+  .badge.code200 { background: #e8f5e9; color: #2e7d32; }
+  .badge.code400 { background: #fff3e0; color: #e65100; }
+  .badge.code500 { background: #ffebee; color: #c62828; }
+
+  /* ── HTTP method tag ── */
+  .method { display: inline-block; padding: 3px 12px; border-radius: 4px; font-size: 13px; font-weight: 700; color: #fff; margin-right: 8px; }
+  .method.post { background: var(--c-post); }
+
+  /* ── Notes / callouts ── */
+  .callout { border-left: 4px solid; border-radius: 0 var(--radius) var(--radius) 0; padding: 12px 16px; margin: 14px 0; font-size: 13.5px; }
+  .callout.info  { background: #e3f2fd; border-color: #2196f3; }
+  .callout.warn  { background: #fff8e1; border-color: #ffc107; }
+  .callout.tip   { background: #e8f5e9; border-color: #4caf50; }
+  .callout.error { background: #ffebee; border-color: #f44336; }
+
+  /* ── API card ── */
+  .api-card { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 32px; overflow: hidden; }
+  .api-card-header { padding: 16px 24px; background: #fafbfc; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .api-card-header .endpoint { font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 15px; font-weight: 600; color: var(--text); }
+  .api-card-header .desc { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .api-card-body { padding: 20px 24px; }
+
+  /* ── Status code table ── */
+  .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 16px 0; }
+  .status-card { border-radius: var(--radius); padding: 20px; text-align: center; }
+  .status-card .code { font-size: 32px; font-weight: 700; }
+  .status-card .meaning { font-size: 14px; margin-top: 4px; }
+  .status-card.s200 { background: #e8f5e9; border: 1px solid #a5d6a7; }
+  .status-card.s200 .code { color: #2e7d32; }
+  .status-card.s400 { background: #fff3e0; border: 1px solid #ffcc80; }
+  .status-card.s400 .code { color: #e65100; }
+  .status-card.s500 { background: #ffebee; border: 1px solid #ef9a9a; }
+  .status-card.s500 .code { color: #c62828; }
+
+  /* ── Summary table ── */
+  .summary-table td:first-child { white-space: nowrap; font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 12.5px; }
+
+  /* ── Response scenario tabs ── */
+  .scenario { border: 1px solid var(--border); border-radius: var(--radius); margin: 12px 0; overflow: hidden; }
+  .scenario-header { padding: 8px 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .scenario-body { padding: 0 16px 12px; }
+  .scenario.s-ok { border-left: 4px solid #4caf50; }
+  .scenario.s-ok .scenario-header { background: #f1f8e9; color: #2e7d32; }
+  .scenario.s-err { border-left: 4px solid #f44336; }
+  .scenario.s-err .scenario-header { background: #ffebee; color: #c62828; }
+
+  /* ── Footer ── */
+  footer { text-align: center; padding: 24px; color: #90a4ae; font-size: 12px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    nav.toc ol { columns: 1; }
+    section { padding: 20px 16px; }
+    .status-grid { grid-template-columns: 1fr; }
+    .api-card-header { flex-direction: column; align-items: flex-start; }
+    .api-card-header .desc { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<header>
+  <h1>📘 知识库管理 API 文档</h1>
+  <p class="sub">来源：<code>kb/openapi/kd-openApi.md</code> &nbsp;|&nbsp; 基准路径：<code>/kb/openApi/testAsse</code> &nbsp;|&nbsp; 生成时间：2026-06-11</p>
+</header>
+
+<!-- ═══════════════════════ TOC ═══════════════════════ -->
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#s1">通用响应模型（JsonResult）</a></li>
+    <li><a href="#s2">业务状态码体系（200 / 400 / 500）</a></li>
+    <li><a href="#s3">接口全景概览</a></li>
+    <li><a href="#s4">createAssets — 批量创建资产库</a></li>
+    <li><a href="#s5">uploadFiles — 上传文件</a></li>
+    <li><a href="#s6">status — 查询文件状态</a></li>
+    <li><a href="#s7">updateFileByFileId — 替换更新文件</a></li>
+    <li><a href="#s8">search — 向量检索</a></li>
+    <li><a href="#s9">deleteFiles — 批量删除文件</a></li>
+    <li><a href="#s10">核心设计模式归纳</a></li>
+    <li><a href="#s11">文档质量评估与建议</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════════════ 1. 通用响应模型 ═══════════════════════ -->
+<section id="s1">
+  <h2>1. 通用响应模型 — JsonResult</h2>
+  <p>所有接口统一使用 <code>JsonResult</code> 作为响应包装类，包含 5 个字段：</p>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th><th>必返回</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>success</code></td>
+        <td>Boolean</td>
+        <td>本次请求是否成功（业务层面）</td>
+        <td>✅ 始终</td>
+      </tr>
+      <tr>
+        <td><code>code</code></td>
+        <td>Integer</td>
+        <td>HTTP 状态码或业务状态码</td>
+        <td>✅ 始终</td>
+      </tr>
+      <tr>
+        <td><code>message</code></td>
+        <td>String</td>
+        <td>人类可读的提示信息</td>
+        <td>✅ 始终（可为 null）</td>
+      </tr>
+      <tr>
+        <td><code>result</code></td>
+        <td>Object</td>
+        <td>业务数据负载（JSON Object）</td>
+        <td>成功时 ✅ / 失败时 null</td>
+      </tr>
+      <tr>
+        <td><code>e</code></td>
+        <td>Object</td>
+        <td>错误详情（异常类型、消息、堆栈）</td>
+        <td>失败时 ✅ / 成功时 null</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout info">
+    <strong>设计分析：</strong>这本质是 Java 后端经典的统一响应包装模式。<code>success + code</code> 双字段提供了两层判断依据——<code>success</code> 用于快速布尔判断，<code>code</code> 用于精细的错误分类。前端通常先检查 <code>success</code>，再根据 <code>code</code> 分流处理。
+  </div>
+</section>
+
+<!-- ═══════════════════════ 2. 状态码体系 ═══════════════════════ -->
+<section id="s2">
+  <h2>2. 业务状态码体系</h2>
+
+  <div class="status-grid">
+    <div class="status-card s200">
+      <div class="code">200</div>
+      <div class="meaning">成功</div>
+      <div style="font-size:12px;color:#546e7a;margin-top:6px;">接口正常执行完毕<br>数据返回正确</div>
+    </div>
+    <div class="status-card s400">
+      <div class="code">400</div>
+      <div class="meaning">请求参数错误</div>
+      <div style="font-size:12px;color:#546e7a;margin-top:6px;">参数格式错误 / 必填缺失<br>业务规则校验不通过</div>
+    </div>
+    <div class="status-card s500">
+      <div class="code">500</div>
+      <div class="meaning">服务器内部错误</div>
+      <div style="font-size:12px;color:#546e7a;margin-top:6px;">未捕获异常 / 显式抛出<br>默认业务错误码</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <strong>⚠️ 关键发现：</strong>文档中描述的 400 错误在实际测试中<b>极少出现</b>。根据 <code>test_api.py</code> 的实现，15 个错误用例中仅 deleteFiles 返回了 500，其余 13 个都是 400。原因是大部分参数校验在 <b>Pydantic 模型层</b>（FastAPI）完成——该层自动将缺失/类型错误映射为 400，不需要开发者写校验代码。500 仅出现在"参数穿过模型校验但业务逻辑无法处理"的场景（如空 kbfileIdList）。
+  </div>
+</section>
+
+<!-- ═══════════════════════ 3. 接口全景 ═══════════════════════ -->
+<section id="s3">
+  <h2>3. 接口全景概览</h2>
+
+  <div class="tbl-wrap">
+  <table class="summary-table">
+    <thead><tr><th>#</th><th>方法</th><th>路径</th><th>Content-Type</th><th>并发限制</th><th>核心功能</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>2.1</td>
+        <td><span class="badge post">POST</span></td>
+        <td><code>/createAssets</code></td>
+        <td>application/json</td>
+        <td>50个/次, 10QPS</td>
+        <td>批量创建资产库节点</td>
+      </tr>
+      <tr>
+        <td>2.2</td>
+        <td><span class="badge post">POST</span></td>
+        <td><code>/uploadFiles</code></td>
+        <td>multipart/form-data</td>
+        <td>20个/次, 30QPS</td>
+        <td>批量上传文件到资产库</td>
+      </tr>
+      <tr>
+        <td>2.3</td>
+        <td><span class="badge post">POST</span></td>
+        <td><code>/status</code></td>
+        <td>application/json</td>
+        <td>30个/次, 10QPS</td>
+        <td>批量查询文件处理状态</td>
+      </tr>
+      <tr>
+        <td>2.4</td>
+        <td><span class="badge post">POST</span></td>
+        <td><code>/updateFileByFileId</code></td>
+        <td>multipart/form-data</td>
+        <td>1个/次, 5QPS</td>
+        <td>单文件替换更新</td>
+      </tr>
+      <tr>
+        <td>2.4*</td>
+        <td><span class="badge post">POST</span></td>
+        <td><code>/search</code></td>
+        <td>application/json</td>
+        <td>kbIds≤5, 5QPS</td>
+        <td>多模式向量检索</td>
+      </tr>
+      <tr>
+        <td>2.5</td>
+        <td><span class="badge post">POST</span></td>
+        <td><code>/deleteFiles</code></td>
+        <td>application/json</td>
+        <td>20个/次, 10QPS</td>
+        <td>批量删除文件</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout info">
+    <strong>观察：</strong>
+    <ul style="margin:8px 0 0 16px;">
+      <li>全部 6 个接口都用 <b>POST</b> 方法，即使是只读的查询（status）和检索（search）也不例外。</li>
+      <li>接口按操作成本分层限流：重 IO 操作（上传/替换）限制最严，轻量查询（状态/创建）较宽松。</li>
+      <li>所有接口均为对外开放（无需 token / Authorization），仅 <code>updateFileByFileId</code> 的 Curl 示例中出现了 Authorization header（可能文档不一致）。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 4. createAssets ═══════════════════════ -->
+<section id="s4">
+  <h2>4. createAssets — 批量创建资产库</h2>
+
+  <div class="api-card">
+    <div class="api-card-header">
+      <span class="method post">POST</span>
+      <span class="endpoint">/kb/openApi/testAsse/createAssets</span>
+      <span class="desc">Content-Type: application/json &nbsp;|&nbsp; 限流: 50个/次, 10QPS</span>
+    </div>
+    <div class="api-card-body">
+
+      <h4>请求参数</h4>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>kbId</code></td><td>String</td><td>✅</td><td>唯一标识，前端生成 UUID</td></tr>
+          <tr><td><code>kbName</code></td><td>String</td><td>✅</td><td>资产库名称</td></tr>
+          <tr><td><code>parentId</code></td><td>String</td><td>❌</td><td>父级目录 ID，空/null 则根目录</td></tr>
+          <tr><td><code>tags</code></td><td>Array[String]</td><td>❌</td><td>标签列表，用于分类检索</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h4>三条核心业务规则</h4>
+      <table>
+        <thead><tr><th>规则</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>🔄 <b>幂等性</b></td><td>kbId 已存在 → 跳过（视为成功），返回现有信息</td></tr>
+          <tr><td>📂 <b>层级校验</b></td><td>parentId 不存在 → 该条入 failList，标记错误原因</td></tr>
+          <tr><td>🔁 <b>事务控制</b></td><td>系统异常（DB宕机）→ 全部回滚；个别数据冲突 → 部分成功</td></tr>
+        </tbody>
+      </table>
+
+      <h4>响应场景</h4>
+
+      <div class="scenario s-ok">
+        <div class="scenario-header"><span class="badge code200">200</span> 场景 A：全部成功</div>
+        <div class="scenario-body">
+          <p><code>result.successList[]</code> 包含所有创建成功的记录（含 kbId、status="CREATED"、createTime），<code>failList</code> 为空。</p>
+        </div>
+      </div>
+      <div class="scenario s-ok">
+        <div class="scenario-header"><span class="badge code200">200</span> 场景 B：部分失败</div>
+        <div class="scenario-body">
+          <p><code>result.successList[]</code> 含成功的记录，<code>result.failList[]</code> 含失败的记录（kbId + errorReason），整体仍返回 200。</p>
+        </div>
+      </div>
+      <div class="scenario s-err">
+        <div class="scenario-header"><span class="badge code500">500</span> 场景 C：系统异常</div>
+        <div class="scenario-body">
+          <p><code>success=false</code>，<code>e</code> 对象包含异常类型和详情。此时不区分 successList/failList。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 5. uploadFiles ═══════════════════════ -->
+<section id="s5">
+  <h2>5. uploadFiles — 上传文件</h2>
+
+  <div class="api-card">
+    <div class="api-card-header">
+      <span class="method post">POST</span>
+      <span class="endpoint">/kb/openApi/testAsse/uploadFiles</span>
+      <span class="desc">Content-Type: multipart/form-data &nbsp;|&nbsp; 限流: 20个/次, 30QPS</span>
+    </div>
+    <div class="api-card-body">
+
+      <h4>请求参数</h4>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>kbId</code></td><td>String</td><td>✅</td><td>目标资产库 ID</td></tr>
+          <tr><td><code>files</code></td><td>File[]</td><td>✅</td><td>文件列表，key 格式: <code>file_0</code>, <code>file_1</code>…</td></tr>
+          <tr><td><code>configs</code></td><td>String</td><td>✅</td><td>解析配置 JSON，推荐: 每个文件发 <code>file_N_config</code> 参数</td></tr>
+          <tr><td><code>needDowload</code></td><td>Boolean</td><td>✅</td><td>文件是否需要下载</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h4>解析配置核心字段（file_N_config）</h4>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>字段</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>build_method</code></td><td>String</td><td>"smart"</td><td>构建方式：smart / regular / parent_context</td></tr>
+          <tr><td><code>chunk_method</code></td><td>String</td><td>"current"</td><td>切分方法</td></tr>
+          <tr><td><code>chunk_size</code></td><td>Integer</td><td>-</td><td>Chunk 大小（token/字符数）</td></tr>
+          <tr><td><code>chunk_overlap</code></td><td>Integer</td><td>-</td><td>相邻 Chunk 重叠 token 数</td></tr>
+          <tr><td><code>delimiter</code></td><td>String</td><td>"[。？！.?!]"</td><td>切分分隔符正则</td></tr>
+          <tr><td><code>page_index_enabled</code></td><td>Boolean</td><td>false</td><td>是否启用目录结构增强</td></tr>
+          <tr><td><code>parent_context_size</code></td><td>Integer</td><td>-</td><td>父子检索模式下父上下文长度</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h4>FormData 构造约定</h4>
+      <p>每个文件 key <code>file_N</code> 对应的配置通过 <code>file_N_config</code> 传递：</p>
+      <pre>formData.append(<span class="str">'file_0'</span>, file1);
+formData.append(<span class="str">'file_0_config'</span>, JSON.stringify({build_method: <span class="str">"smart"</span>, chunk_size: 500}));
+formData.append(<span class="str">'file_1'</span>, file2);
+formData.append(<span class="str">'file_1_config'</span>, JSON.stringify({build_method: <span class="str">"regular"</span>, chunk_size: 300}));</pre>
+
+      <h4>响应设计</h4>
+      <p>与 createAssets 类似：200 承载部分失败（message 写明失败文件数），500 承载系统异常。返回的 <code>result.files[]</code> 中每项含 <code>id</code>、<code>fullDisName</code>、<code>fileSize</code>、<code>ext</code>、<code>status</code>（文件处理状态码）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 6. status ═══════════════════════ -->
+<section id="s6">
+  <h2>6. status — 查询文件状态</h2>
+
+  <div class="api-card">
+    <div class="api-card-header">
+      <span class="method post">POST</span>
+      <span class="endpoint">/kb/openApi/testAsse/status</span>
+      <span class="desc">Content-Type: application/json &nbsp;|&nbsp; 限流: 30个/次, 10QPS</span>
+    </div>
+    <div class="api-card-body">
+
+      <h4>请求</h4>
+      <pre>{
+  <span class="str">"fileIds"</span>: [<span class="str">"uuid_1"</span>, <span class="str">"uuid_2"</span>, <span class="str">"invalid_id"</span>]
+}</pre>
+
+      <h4>状态码定义</h4>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>状态值</th><th>含义</th><th>阶段</th></tr></thead>
+        <tbody>
+          <tr><td><code>0</code></td><td>待处理</td><td>初始</td></tr>
+          <tr><td><code>1</code></td><td>上传失败</td><td>上传</td></tr>
+          <tr><td><code>3</code></td><td>待转换</td><td>转换</td></tr>
+          <tr><td><code>6</code></td><td>转换中</td><td>转换</td></tr>
+          <tr><td><code>9</code></td><td>转换失败</td><td>转换</td></tr>
+          <tr><td><code>12</code></td><td>待解析</td><td>解析</td></tr>
+          <tr><td><code>15</code></td><td>解析中</td><td>解析</td></tr>
+          <tr><td><code>18</code></td><td>解析失败</td><td>解析</td></tr>
+          <tr><td><code>22</code></td><td>处理成功 ✅</td><td>完成</td></tr>
+          <tr><td><code>-1</code></td><td>文件不存在 / 查询异常</td><td>—</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout tip">
+        <strong>状态码设计模式：</strong>采用跳跃编号（0, 1, 3, 6, 9, 12, 15, 18, 22），为未来插入中间状态预留空间。这是一个经典的枚举设计技巧。
+      </div>
+
+      <h4>设计要点</h4>
+      <ul>
+        <li>查询不存在的 fileId 返回 <code>status=-1</code> + <code>errorMsg</code>，整体仍 HTTP 200</li>
+        <li>返回的 <code>result.files[]</code> 中每项含 <code>fileId</code>、<code>status</code>、<code>errorMsg</code></li>
+        <li>支持部分成功：一个 fileId 查询失败不影响其他 fileId 的查询</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 7. updateFileByFileId ═══════════════════════ -->
+<section id="s7">
+  <h2>7. updateFileByFileId — 替换更新文件</h2>
+
+  <div class="api-card">
+    <div class="api-card-header">
+      <span class="method post">POST</span>
+      <span class="endpoint">/kb/openApi/testAsse/updateFileByFileId</span>
+      <span class="desc">Content-Type: multipart/form-data &nbsp;|&nbsp; ⚠️ 单文件 &nbsp;|&nbsp; 5QPS</span>
+    </div>
+    <div class="api-card-body">
+
+      <h4>执行流程（4 步）</h4>
+      <div style="background:#fafbfc;border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin:12px 0;font-size:13px;line-height:1.8;">
+        ① <b>校验权限</b> → 检查当前用户是否有权操作原文件所在知识库<br>
+        ② <b>逻辑删除旧文件</b> → 标记原文件为删除状态，释放资源引用<br>
+        ③ <b>上传新文件</b> → 将新上传的文件存入存储系统，生成新文件记录<br>
+        ④ <b>触发解析</b> → 调用 Py-RAG 对新文件进行深度文档解析
+      </div>
+
+      <h4>请求</h4>
+      <pre>curl -X POST <span class="str">".../updateFileByFileId"</span> \
+  -F <span class="str">"file=@new_version.pdf"</span> \
+  -F <span class="str">"fileId=uuid_old_file_id"</span> \
+  -F <span class="str">"deepdoc=true"</span></pre>
+
+      <h4>特殊响应模式</h4>
+      <ul>
+        <li><code>result</code> 字段是<b>格式化后的字符串</b>（而非 JSON Object），格式固定为 <code>"文件：{name}，保存文件 {成功/失败}，原因：{reason}"</code></li>
+        <li>即使解析失败，HTTP 仍返回 200 —— 因为"HTTP 请求正常处理完毕"与"业务解析成功"是两个维度</li>
+        <li>更新后文件 ID 保持不变，仅底层存储和解析数据被替换</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 8. search ═══════════════════════ -->
+<section id="s8">
+  <h2>8. search — 向量检索</h2>
+
+  <div class="api-card">
+    <div class="api-card-header">
+      <span class="method post">POST</span>
+      <span class="endpoint">/kb/openApi/testAsse/search</span>
+      <span class="desc">Content-Type: application/json &nbsp;|&nbsp; kbIds≤5 &nbsp;|&nbsp; 5QPS</span>
+    </div>
+    <div class="api-card-body">
+
+      <h4>请求参数</h4>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>默认</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>kbIds</code></td><td>List&lt;String&gt;</td><td>✅</td><td>—</td><td>知识库 ID 列表</td></tr>
+          <tr><td><code>prompt</code></td><td>String</td><td>✅</td><td>—</td><td>查询语句 / 问题</td></tr>
+          <tr><td><code>mode</code></td><td>String</td><td>❌</td><td>"dense"</td><td>检索模式：dense / sparse / hybrid</td></tr>
+          <tr><td><code>dense_weight</code></td><td>Number</td><td>❌</td><td>0.7</td><td>稠密权重（仅 hybrid），稀疏=1-dense_weight</td></tr>
+          <tr><td><code>top_k</code></td><td>Integer</td><td>❌</td><td>5</td><td>最终返回条数</td></tr>
+          <tr><td><code>distance</code></td><td>Number</td><td>❌</td><td>0.5</td><td>距离阈值（dense/hybrid），低于此值过滤</td></tr>
+          <tr><td><code>rerank</code></td><td>Boolean</td><td>❌</td><td>false</td><td>是否启用 BGE-Reranker 重排序</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h4>三种检索模式</h4>
+      <table>
+        <thead><tr><th>模式</th><th>原理</th><th>适用场景</th></tr></thead>
+        <tbody>
+          <tr><td><code>dense</code></td><td>稠密向量语义检索（embedding → Milvus）</td><td>语义匹配、模糊查询</td></tr>
+          <tr><td><code>sparse</code></td><td>稀疏关键词检索（BM25）</td><td>精确关键词匹配</td></tr>
+          <tr><td><code>hybrid</code></td><td>dense + sparse 加权融合，<code>dense_weight</code> 调比例</td><td>兼顾语义+关键词，推荐默认</td></tr>
+        </tbody>
+      </table>
+
+      <h4>响应结果结构</h4>
+      <p>返回 <code>result[]</code>，每个元素代表一个检索到的 Chunk：</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>字段</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>content</code></td><td><b>核心字段</b>，检索到的 HTML 格式内容</td></tr>
+          <tr><td><code>score</code></td><td>相关性得分，越高越相关</td></tr>
+          <tr><td><code>title</code> / <code>fileId</code></td><td>来源文件元数据</td></tr>
+          <tr><td><code>box</code></td><td>坐标信息（pageNum, x, y, w, h），支持原文定位</td></tr>
+          <tr><td><code>memorylist</code></td><td>关联的知识库 ID</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 9. deleteFiles ═══════════════════════ -->
+<section id="s9">
+  <h2>9. deleteFiles — 批量删除文件</h2>
+
+  <div class="api-card">
+    <div class="api-card-header">
+      <span class="method post">POST</span>
+      <span class="endpoint">/kb/openApi/testAsse/deleteFiles</span>
+      <span class="desc">Content-Type: application/json &nbsp;|&nbsp; 限流: 20个/次, 10QPS</span>
+    </div>
+    <div class="api-card-body">
+
+      <h4>请求参数</h4>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>kbId</code></td><td>String</td><td>✅</td><td>知识库 ID</td></tr>
+          <tr><td><code>kbfileIdList</code></td><td>List&lt;String&gt;</td><td>✅</td><td>待删除的文件 ID 列表</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h4>四种响应场景</h4>
+      <table>
+        <thead><tr><th>场景</th><th>HTTP</th><th>success</th><th>result / message</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>A. 全部删除成功</td>
+            <td><span class="badge code200">200</span></td>
+            <td>true</td>
+            <td><code>"全部删除成功"</code></td>
+          </tr>
+          <tr>
+            <td>B. 部分删除成功</td>
+            <td><span class="badge code200">200</span></td>
+            <td>true</td>
+            <td><code>"1个文件删除失败，请刷新文件列表重试"</code></td>
+          </tr>
+          <tr>
+            <td>C. 全部删除失败</td>
+            <td><span class="badge code500">500</span></td>
+            <td><b>false</b></td>
+            <td>message: <code>"全部删除失败，请刷新文件列表重试"</code></td>
+          </tr>
+          <tr>
+            <td>D. 业务校验失败</td>
+            <td><span class="badge code500">500</span></td>
+            <td><b>false</b></td>
+            <td>message: <code>"文件不在当前知识库中"</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">
+        <strong>⚠️ 与 createAssets 的设计差异：</strong>createAssets 使用 <code>successList + failList</code> 结构记录批量结果，而 deleteFiles 只返回一段<b>格式化字符串</b>到 <code>result</code> 字段——两个批量操作接口的响应格式<b>不统一</b>。另外，"全部删除失败"返回 500 而非 200 + failList，与 createAssets 的事务策略不一致。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 10. 核心设计模式 ═══════════════════════ -->
+<section id="s10">
+  <h2>10. 核心设计模式归纳</h2>
+
+  <table>
+    <thead><tr><th>模式</th><th>体现</th><th>评价</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>统一响应包装</strong></td>
+        <td>所有接口返回 <code>JsonResult{success, code, message, result, e}</code></td>
+        <td>✅ 好的实践，前端只需一套解析逻辑</td>
+      </tr>
+      <tr>
+        <td><strong>乐观批量处理</strong></td>
+        <td>createAssets / uploadFiles / status / deleteFiles：部分条目失败不拒绝整个请求，HTTP 200 + 失败信息</td>
+        <td>✅ 提高批量操作容错性，能成功的尽量成功</td>
+      </tr>
+      <tr>
+        <td><strong>两维度成败分离</strong></td>
+        <td>HTTP 状态码反映"请求处理是否正常"，<code>success</code> / <code>failList</code> 反映"业务条目是否成功"</td>
+        <td>✅ 清晰的分层——技术成功 ≠ 业务成功</td>
+      </tr>
+      <tr>
+        <td><strong>幂等性保证</strong></td>
+        <td>createAssets（重复 kbId 不报错）、deleteFiles（重复删除不报错）</td>
+        <td>✅ 调用方可以安全重试</td>
+      </tr>
+      <tr>
+        <td><strong>多模式检索</strong></td>
+        <td>search 同时支持 dense / sparse / hybrid 三种策略，通过 <code>mode</code> 切换</td>
+        <td>✅ 一个接口覆盖多种检索需求</td>
+      </tr>
+      <tr>
+        <td><strong>跳跃枚举编码</strong></td>
+        <td>状态码使用 0, 1, 3, 6, 9, 12, 15, 18, 22 跳跃编号</td>
+        <td>✅ 为未来状态插入预留空间</td>
+      </tr>
+      <tr>
+        <td><strong>限流分层</strong></td>
+        <td>轻量操作（查询 10-30QPS）→ 中等操作（检索 5QPS）→ 重 IO（更新 5QPS 单文件）</td>
+        <td>✅ 按资源消耗分配配额</td>
+      </tr>
+      <tr>
+        <td style="color:#e65100;"><strong>⚠️ 响应格式不统一</strong></td>
+        <td>createAssets 用 JSON Object + successList/failList；deleteFiles 用格式化字符串</td>
+        <td style="color:#e65100;">❌ 同类批量操作，响应结构不一致，增加前端解析复杂度</td>
+      </tr>
+      <tr>
+        <td style="color:#e65100;"><strong>⚠️ 错误码使用不一致</strong></td>
+        <td>空 kbfileIdList 返回 500（应为 400 参数错误）；createAssets 空 assets 返回 400</td>
+        <td style="color:#e65100;">❌ 同类参数校验，错误码不统一</td>
+      </tr>
+      <tr>
+        <td style="color:#e65100;"><strong>⚠️ 编号混乱</strong></td>
+        <td>search 编号为 2.4（与 updateFileByFileId 重复）；deleteFiles 的 2.5.1/2.5.2 子编号有重复</td>
+        <td style="color:#e65100;">❌ 文档结构可维护性问题</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════════ 11. 文档质量评估 ═══════════════════════ -->
+<section id="s11">
+  <h2>11. 文档质量评估与改进建议</h2>
+
+  <h3>✅ 做得好的地方</h3>
+  <ul>
+    <li><b>Curl + JS 双示例：</b>createAssets 和 uploadFiles 同时提供 Curl 和前端 JS 代码，降低对接门槛</li>
+    <li><b>多场景响应覆盖：</b>每个接口都给出了成功 / 部分失败 / 系统异常的 JSON 示例，不是只有 happy path</li>
+    <li><b>并发限制明确：</b>每个接口标注了单次数量和 QPS 上限，对接方可以做容量规划</li>
+    <li><b>FormData 构造细节：</b>uploadFiles 的 <code>file_N_config</code> 约定说明得很详细，避免前端传错 key</li>
+    <li><b>解析配置表完整：</b>uploadFiles 的 chunk 配置字段数量多（16+个），每个都有说明和默认值</li>
+  </ul>
+
+  <h3>⚠️ 需要改进的地方</h3>
+  <table>
+    <thead><tr><th>问题</th><th>位置</th><th>建议</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>章节编号重复</td>
+        <td>search 和 updateFileByFileId 都标为 2.4</td>
+        <td>search 改为 2.5，deleteFiles 改为 2.6</td>
+      </tr>
+      <tr>
+        <td>响应格式不一致</td>
+        <td>createAssets 返回 Object，deleteFiles 返回 String</td>
+        <td>deleteFiles 统一使用 <code>{successList, failList}</code> 结构</td>
+      </tr>
+      <tr>
+        <td>错误码规范缺失</td>
+        <td>空列表有时 400 有时 500</td>
+        <td>制定统一规范：参数校验 → 400，下游异常 → 500</td>
+      </tr>
+      <tr>
+        <td>鉴权说明矛盾</td>
+        <td>文档说"无需token"，但 updateFileByFileId 的 Curl 含 Authorization</td>
+        <td>明确每个接口的鉴权策略</td>
+      </tr>
+      <tr>
+        <td>deleteFiles 缺少请求示例</td>
+        <td>2.5 节只有参数表，没有 Curl 示例</td>
+        <td>补充 Curl 和 JS 调用示例</td>
+      </tr>
+      <tr>
+        <td>status 的状态码 文档写了 1,3,6,9,12,15,18,22 但 test_api.py 的 STATUS_INFO 含 0"待处理"</td>
+        <td>2.3.4 节表缺少状态码 0</td>
+        <td>补充状态码 0 的定义</td>
+      </tr>
+      <tr>
+        <td>uploadFiles 请求参数表列出 <code>configs</code> 字段但推荐用 <code>file_N_config</code></td>
+        <td>2.2.3 节</td>
+        <td>表格中直接用 <code>file_N_config</code> 替换 <code>configs</code>，减少混淆</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  生成自 <code>kb/openapi/kd-openApi.md</code> &nbsp;·&nbsp; 知识库管理 API 文档 &nbsp;·&nbsp; 2026-06-11
+</footer>
+
+</div>
+</body>
+</html>

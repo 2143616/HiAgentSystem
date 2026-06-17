@@ -1,0 +1,129 @@
+version: 1
+
+types:
+  #风险知识
+  risk:
+    collection_name: kb_risk
+    field_list:
+      - name: id
+        isPrimary: true
+      - name: vector
+        isPrimary: false
+        dim: 1024
+      - name: text
+        isPrimary: false
+      - name: sparse
+        isPrimary: false
+      - name: status
+        isPrimary: false
+      - name: meta_data
+        isPrimary: false
+    entity_mapping:
+      id:
+        source: id
+      vector:
+        source: vector
+      text:
+        source: text
+      sparse:
+        source: sparse
+      status:
+        source: status
+      meta_data:
+        source: meta_data
+    dedup_by: id
+  #检测缺陷
+  test_defect:
+    collection_name: kb_test_defect
+    field_list:
+      - name: id
+        isPrimary: true
+      - name: vector
+        isPrimary: false
+        dim: 1024
+      - name: text
+        isPrimary: false
+      - name: sparse
+        isPrimary: false
+      - name: status
+        isPrimary: false
+      - name: meta_data
+        isPrimary: false
+    entity_mapping:
+      id:
+        source: id
+      vector:
+        source: vector
+      text:
+        source: text
+      sparse:
+        source: sparse
+      status:
+        source: status
+      meta_data:
+        source: meta_data
+    dedup_by: id
+  #资产库
+  asset:
+    collection_name: kb_asset
+    field_list:
+      - name: id
+        isPrimary: true
+      - name: vector
+        isPrimary: false
+        dim: 1024
+      - name: text
+        isPrimary: false
+      - name: sparse
+        isPrimary: false
+      - name: status
+        isPrimary: false
+      - name: meta_data
+        isPrimary: false
+    entity_mapping:
+      id:
+        source: id
+      vector:
+        source: vector
+      text:
+        source: text
+      sparse:
+        source: sparse
+      status:
+        source: status
+      meta_data:
+        source: meta_data
+    dedup_by: id
+  #生成缺陷
+  prod_defect:
+    collection_name: kb_prod_defect
+    field_list:
+      - name: id
+        isPrimary: true
+      - name: vector
+        isPrimary: false
+        dim: 1024
+      - name: text
+        isPrimary: false
+      - name: sparse
+        isPrimary: false
+      - name: status
+        isPrimary: false
+      - name: meta_data
+        isPrimary: false
+    #字段映射
+    #定义了 Milvus 集合中每个字段的数据来源。（在代码中未被消费）
+    entity_mapping:
+      id:
+        source: id
+      vector:
+        source: vector
+      text:
+        source: text
+      sparse:
+        source: sparse
+      status:
+        source: status
+      meta_data:
+        source: meta_data
+    dedup_by: id

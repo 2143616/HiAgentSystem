@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>test_api.py 代码逻辑梳理 — 知识库 OpenAPI 连通性测试</title>
+<style>
+  :root {
+    --c0: #1a237e; --c1: #2e7d32; --c2: #e65100; --c3: #c62828;
+    --bg0: #f5f7fa; --bg-card: #fff; --bg-code: #f4f5f7;
+    --text: #263238; --muted: #607d8b; --border: #e0e0e0;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg0); color: var(--text); line-height: 1.75; padding: 24px 16px; }
+  .container { max-width: 1080px; margin: 0 auto; }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 36px; }
+  header h1 { font-size: 30px; color: var(--c0); margin-bottom: 6px; }
+  header .sub { color: var(--muted); font-size: 14px; }
+  header .sub code { background: var(--bg-code); padding: 1px 6px; border-radius: 3px; font-size: 13px; }
+
+  /* TOC */
+  nav.toc { background: var(--bg-card); border-radius: var(--radius); padding: 20px 28px; margin-bottom: 32px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  nav.toc h2 { font-size: 18px; color: var(--c0); margin-bottom: 10px; }
+  nav.toc ol { padding-left: 22px; columns: 2; column-gap: 40px; }
+  nav.toc li { font-size: 14px; margin-bottom: 4px; }
+  nav.toc a { color: #1565c0; text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+
+  /* Sections */
+  section { background: var(--bg-card); border-radius: var(--radius); padding: 28px 32px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  section h2 { font-size: 22px; color: var(--c0); border-bottom: 2px solid #e8eaf6; padding-bottom: 10px; margin-bottom: 18px; }
+  section h3 { font-size: 17px; color: #283593; margin: 22px 0 10px; }
+  section h4 { font-size: 14px; color: #37474f; margin: 16px 0 6px; }
+
+  /* Code */
+  code { font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 13px; background: var(--bg-code); padding: 2px 6px; border-radius: 3px; color: #37474f; }
+  pre { background: #263238; color: #eeffff; border-radius: var(--radius); padding: 16px 20px; overflow-x: auto; font-size: 13px; line-height: 1.55; margin: 12px 0; }
+  pre .kw { color: #c792ea; }
+  pre .fn { color: #82aaff; }
+  pre .str { color: #c3e88d; }
+  pre .cm { color: #546e7a; font-style: italic; }
+  pre .num { color: #f78c6c; }
+
+  /* Diagrams */
+  .diagram { background: #fafbfc; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin: 16px 0; overflow-x: auto; font-family: "SF Mono", "Fira Code", "Consolas", monospace; font-size: 12.5px; line-height: 1.7; white-space: pre; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; }
+  thead th { text-align: left; padding: 10px 12px; background: #eceff1; color: #455a64; font-weight: 600; font-size: 12px; text-transform: uppercase; border-bottom: 2px solid #cfd8dc; }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  tbody tr:hover td { background: #fafbfc; }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge.ok   { background: #e8f5e9; color: #2e7d32; }
+  .badge.err  { background: #ffebee; color: #c62828; }
+  .badge.part { background: #fff3e0; color: #e65100; }
+
+  /* Notes */
+  .note { background: #fff8e1; border-left: 4px solid #ffc107; padding: 12px 16px; border-radius: 0 var(--radius) var(--radius) 0; margin: 14px 0; font-size: 13.5px; }
+
+  /* Flow numbers */
+  .flow-num { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--c0); color: #fff; font-size: 12px; font-weight: 700; align-items: center; justify-content: center; margin-right: 6px; flex-shrink: 0; }
+
+  footer { text-align: center; padding: 24px; color: #90a4ae; font-size: 12px; }
+
+  @media (max-width: 700px) {
+    nav.toc ol { columns: 1; }
+    section { padding: 20px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <h1>test_api.py — 代码逻辑梳理</h1>
+  <p class="sub">知识库 OpenAPI 连通性测试 &nbsp;·&nbsp; 文件路径：<code>kb/openapi/test_api.py</code> &nbsp;·&nbsp; 基准路径：<code>/kb/openApi/testAsse</code></p>
+</header>
+
+<!-- ═══════════ TOC ═══════════ -->
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#s1">文件定位与整体架构</a></li>
+    <li><a href="#s2">环境初始化与依赖</a></li>
+    <li><a href="#s3">常量与全局状态</a></li>
+    <li><a href="#s4">复用工具函数（6个）</a></li>
+    <li><a href="#s5">断言辅助函数 — _ok / _fail</a></li>
+    <li><a href="#s6">输出辅助函数 — _title / _pass / _info</a></li>
+    <li><a href="#s7">三层响应分类模型</a></li>
+    <li><a href="#s8">6个测试函数详解</a></li>
+    <li><a href="#s9">主入口与执行流程</a></li>
+    <li><a href="#s10">设计模式总结</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════ 1. 文件定位 ═══════════ -->
+<section id="s1">
+  <h2>1. 文件定位与整体架构</h2>
+
+  <p><code>test_api.py</code> 是知识库 OpenAPI 模块的<b>连通性回归测试脚本</b>，使用 FastAPI 的 <code>TestClient</code> 在进程内发起 HTTP 请求，覆盖 <code>/kb/openApi/testAsse</code> 下的 6 个接口。</p>
+
+  <div class="diagram">
+┌────────────────────────────────────────────────────────────────┐
+│                        test_api.py                              │
+│                                                                 │
+│  初始化层                                                       │
+│  ├─ 日志静音 · 路径注入 · TestClient 创建 · 常量定义             │
+│                                                                 │
+│  工具函数层（9 个可复用函数）                                    │
+│  ├─ HTTP 层: _post()  _upload()                                 │
+│  ├─ 文件层: _xlsx()  _clean()                                   │
+│  ├─ 断言层: _ok()    _fail()                                    │
+│  └─ 输出层: _title() _pass()  _info()                           │
+│                                                                 │
+│  测试用例层（6 个 test_* 函数）                                  │
+│  ├─ test_create_assets()   批量创建资产库                        │
+│  ├─ test_upload_files()    上传文件                              │
+│  ├─ test_status()          查询文件状态                          │
+│  ├─ test_update_file()     替换更新文件                          │
+│  ├─ test_search()          向量检索                              │
+│  └─ test_delete_files()    批量删除文件                          │
+│                                                                 │
+│  主入口                                                          │
+│  └─ 顺序执行 + try/except 计数 + 进度条输出                      │
+└────────────────────────────────────────────────────────────────┘</div>
+</section>
+
+<!-- ═══════════ 2. 环境初始化 ═══════════ -->
+<section id="s2">
+  <h2>2. 环境初始化与依赖</h2>
+
+  <h3>2.1 第三方库静音（第 11-16 行）</h3>
+  <p>测试不需要看第三方库日志，因此在上层统一关闭：</p>
+  <pre><span class="kw">import</span> warnings
+<span class="kw">import</span> logging
+
+warnings.filterwarnings(<span class="str">"ignore"</span>)               <span class="cm"># 抑制所有 Warning</span>
+os.environ[<span class="str">"TQDM_DISABLE"</span>] = <span class="str">"1"</span>              <span class="cm"># 关闭进度条库</span>
+
+<span class="cm"># 逐个 logger 设置 WARNING，禁止 DEBUG/INFO 输出</span>
+<span class="kw">for</span> name <span class="kw">in</span> [<span class="str">"src.tools.milvus_tools"</span>, <span class="str">"pymilvus"</span>, ...]:
+    logging.getLogger(name).setLevel(logging.WARNING)</pre>
+
+  <h3>2.2 路径注入（第 19-24 行）</h3>
+  <div class="diagram">
+CURRENT_DIR  = kb/openapi/          ← test_api.py 所在目录
+ROOT_DIR     = HiAgentSystem/       ← 项目根目录（.. / ..）
+SRC_DIR      = HiAgentSystem/src/
+
+sys.path.insert(0, ROOT_DIR)        ← 使 web.app 可导入
+sys.path.insert(0, SRC_DIR)         ← 使 src.* 可导入</div>
+  <p>先计算相对路径再注入，确保脚本无论在哪个工作目录运行都能正确导入 <code>web.app</code>。</p>
+
+  <h3>2.3 TestClient 创建（第 24、32 行）</h3>
+  <pre><span class="kw">from</span> web.app <span class="kw">import</span> app
+client = TestClient(app)</pre>
+  <p><code>TestClient</code> 是 FastAPI/Starlette 提供的进程内 HTTP 客户端，它直接调用 ASGI 应用而不经过网络，因此测试速度极快且无需启动服务器。</p>
+</section>
+
+<!-- ═══════════ 3. 常量与全局状态 ═══════════ -->
+<section id="s3">
+  <h2>3. 常量与全局状态</h2>
+
+  <table>
+    <thead><tr><th>常量</th><th>值 / 含义</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>PREFIX</code></td>
+        <td><code>"/kb/openApi/testAsse"</code></td>
+        <td>所有被测接口的 URL 前缀</td>
+      </tr>
+      <tr>
+        <td><code>KB_ID</code></td>
+        <td><code>"test_kb_{时间戳}"</code></td>
+        <td>每次运行生成唯一知识库 ID，避免跨次运行冲突</td>
+      </tr>
+      <tr>
+        <td><code>FILE_ID</code></td>
+        <td><code>None</code> → 由 test_upload_files 赋值</td>
+        <td>跨测试函数共享的文件 ID，后续测试依赖它</td>
+      </tr>
+      <tr>
+        <td><code>FAKE_KB_ID</code></td>
+        <td><code>"fake_kb_not_exist"</code></td>
+        <td>用于模拟"不存在的知识库"场景</td>
+      </tr>
+      <tr>
+        <td><code>FAKE_FILE_ID</code></td>
+        <td><code>"fake_file_not_exist"</code></td>
+        <td>用于模拟"不存在的文件"场景</td>
+      </tr>
+      <tr>
+        <td><code>STATUS_INFO</code></td>
+        <td><code>{0:"待处理", 1:"上传失败", ..., 22:"处理成功", -1:"不存在"}</code></td>
+        <td>文件处理状态码 → 中文映射表，仅用于输出可读性</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <strong>设计要点：</strong><code>FILE_ID = None</code> 是唯一跨函数共享的可变状态。上传测试成功后写入，后续查询/替换/删除测试从中读取。如果上传测试失败或跳过，后续测试通过 <code>if not FILE_ID: return</code> 安全退出。
+  </div>
+</section>
+
+<!-- ═══════════ 4. 复用工具函数 ═══════════ -->
+<section id="s4">
+  <h2>4. 复用工具函数（6个）</h2>
+
+  <h3>4.1 <code>_post(path, body)</code> — JSON POST 封装（第 43-44 行）</h3>
+  <pre><span class="kw">def</span> <span class="fn">_post</span>(path, body):
+    <span class="kw">return</span> client.post(<span class="str">f"{PREFIX}{path}"</span>, json=body)</pre>
+  <p>拼接 <code>PREFIX + path</code>，自动以 JSON 格式发送 body。所有普通接口测试都用它。</p>
+
+  <h3>4.2 <code>_upload(path, file_path, file_key, file_name, extra_data)</code> — 文件上传封装（第 47-50 行）</h3>
+  <pre><span class="kw">def</span> <span class="fn">_upload</span>(path, file_path, file_key, file_name, extra_data):
+    <span class="kw">with</span> open(file_path, <span class="str">"rb"</span>) <span class="kw">as</span> f:
+        files = {file_key: (file_name, f, <span class="str">"application/octet-stream"</span>)}
+        <span class="kw">return</span> client.post(<span class="str">f"{PREFIX}{path}"</span>, files=files, data=extra_data)</pre>
+  <p>封装 <code>multipart/form-data</code> 上传。参数对应 FastAPI 的 <code>UploadFile</code> 接收字段。</p>
+
+  <h3>4.3 <code>_xlsx(rows)</code> — 生成临时 Excel 文件（第 53-61 行）</h3>
+  <pre><span class="kw">def</span> <span class="fn">_xlsx</span>(rows):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    <span class="kw">for</span> row <span class="kw">in</span> rows:
+        ws.append(row)                         <span class="cm"># 逐行写入</span>
+    tmp = tempfile.NamedTemporaryFile(suffix=<span class="str">".xlsx"</span>, delete=False)
+    wb.save(tmp.name)
+    tmp.close()
+    <span class="kw">return</span> tmp.name                              <span class="cm"># 返回磁盘路径</span></pre>
+  <p>每次调用生成一个临时 <code>.xlsx</code> 文件（<code>delete=False</code> 防止关闭后自动删除），返回路径供 <code>_upload()</code> 使用。</p>
+
+  <h3>4.4 <code>_clean(path)</code> — 清理临时文件（第 64-66 行）</h3>
+  <pre><span class="kw">def</span> <span class="fn">_clean</span>(path):
+    <span class="kw">if</span> path <span class="kw">and</span> os.path.exists(path):
+        os.remove(path)</pre>
+  <p>每个 <code>_xlsx()</code> 调用后紧跟 <code>_clean()</code>，确保临时文件不泄露。</p>
+
+  <div class="note">
+    <strong>使用模式（每个上传测试都遵循）：</strong>
+    <code>xlsx = _xlsx([...]) → r = _upload(..., xlsx, ...) → _clean(xlsx) → 断言</code>
+    <br>用临时文件保证上传内容可控且不污染磁盘。
+  </div>
+</section>
+
+<!-- ═══════════ 5. 断言辅助函数 ═══════════ -->
+<section id="s5">
+  <h2>5. 断言辅助函数 — _ok / _fail</h2>
+
+  <h3>5.1 <code>_ok(r)</code> — 成功响应断言（第 69-74 行）</h3>
+  <pre><span class="kw">def</span> <span class="fn">_ok</span>(r):
+    <span class="str">"""断言 200 + success=true"""</span>
+    <span class="kw">assert</span> r.status_code == <span class="num">200</span>, <span class="str">f"HTTP {r.status_code}"</span>
+    data = r.json()
+    <span class="kw">assert</span> data[<span class="str">"success"</span>] <span class="kw">is</span> <span class="kw">True</span>, <span class="str">f"success=false: {data.get('message', '')}"</span>
+    <span class="kw">return</span> data  <span class="cm"># 返回解析后的 JSON，供后续断言使用</span></pre>
+
+  <p>两条断言链：</p>
+  <ol>
+    <li><b>HTTP 层：</b><code>status_code == 200</code></li>
+    <li><b>业务层：</b><code>success == True</code>（项目统一响应格式）</li>
+  </ol>
+  <p><b>返回值是关键设计：</b>返回 <code>data</code> 使得调用方可以在断言通过后直接取 <code>data["result"]</code> 做进一步校验，不需要再写一次 <code>r.json()</code>。</p>
+
+  <h3>5.2 <code>_fail(r, code)</code> — 失败响应断言（第 77-83 行）</h3>
+  <pre><span class="kw">def</span> <span class="fn">_fail</span>(r, code):
+    <span class="str">"""断言 错误码 + success=false"""</span>
+    <span class="kw">assert</span> r.status_code == code, <span class="str">f"HTTP {r.status_code} (期望 {code})"</span>
+    data = r.json()
+    <span class="kw">assert</span> data[<span class="str">"success"</span>] <span class="kw">is</span> <span class="kw">False</span>
+    <span class="kw">return</span> data</pre>
+  <p><code>code</code> 参数灵活，可以是 400 或 500，对应不同场景。</p>
+
+  <h3>5.3 第三种情况：不用 _ok 也不用 _fail 的裸断言</h3>
+  <p>有两个测试用例既没用 <code>_ok</code> 也没用 <code>_fail</code>，而是直接用 <code>assert r.status_code in (400, 500)</code>：</p>
+  <ul>
+    <li><b>test_upload_files：不存在的 kbId</b>（第 168-172 行）</li>
+    <li><b>test_update_file：不存在的 fileId</b>（第 220-224 行）</li>
+  </ul>
+  <p>这代表被测接口的下游错误处理<b>不稳定</b>——有时服务层捕获异常返回 400，有时异常穿透返回 500。测试宽容接受两种结果。</p>
+
+  <div class="diagram">
+                    ┌──────────────┐
+                    │  HTTP 响应    │
+                    └──────┬───────┘
+                           │
+              ┌────────────┼────────────┐
+              ▼            ▼            ▼
+         _ok(r)        _fail(r,400)   裸 assert
+              │         _fail(r,500)   r.status_code
+              │            │           in (400,500)
+              ▼            ▼            ▼
+      200 + success  400/500 +       下游异常
+      =true          success=false   状态不确定</div>
+</section>
+
+<!-- ═══════════ 6. 输出辅助函数 ═══════════ -->
+<section id="s6">
+  <h2>6. 输出辅助函数 — _title / _pass / _info</h2>
+
+  <p>三个纯输出函数，不参与断言逻辑，负责在终端打印结构化测试报告。</p>
+
+  <table>
+    <thead><tr><th>函数</th><th>输出格式</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>_title(n, name)</code></td>
+        <td>
+<pre>┌──────────────────────────────────────────────┐
+1. createAssets — 批量创建资产库
+└──────────────────────────────────────────────┘</pre>
+        </td>
+        <td>测试分组标题框</td>
+      </tr>
+      <tr>
+        <td><code>_pass(msg, detail)</code></td>
+        <td><code>&nbsp;&nbsp;✓ 创建单个资产库 &nbsp;→&nbsp; 额外详情</code></td>
+        <td>单个用例通过提示（带可选详情）</td>
+      </tr>
+      <tr>
+        <td><code>_info(msg)</code></td>
+        <td><code>&nbsp;&nbsp;• 跳过（无 FILE_ID）</code></td>
+        <td>信息性输出（无 ✓）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <strong>设计意图：</strong>断言（<code>_ok</code>/<code>_fail</code>）和输出（<code>_pass</code>）分离。断言负责终止执行，输出负责可读性。同一行 <code>_pass</code> 写在断言<b>之后</b>，确保只有断言通过才打印通过信息。
+  </div>
+</section>
+
+<!-- ═══════════ 7. 三层响应分类 ═══════════ -->
+<section id="s7">
+  <h2>7. 三层响应分类模型</h2>
+
+  <p>test_api.py 的 31 个测试用例按照被断言方式分为三类，对应 API 的三种响应模式：</p>
+
+  <table>
+    <thead><tr><th>分类</th><th>断言方式</th><th>HTTP</th><th>success</th><th>数量</th><th>典型场景</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="badge ok">成功响应</span></td>
+        <td><code>_ok(r)</code></td>
+        <td>200</td>
+        <td>true</td>
+        <td style="text-align:center">14</td>
+        <td>正常 CRUD 操作、幂等重复、语义"无结果"</td>
+      </tr>
+      <tr>
+        <td><span class="badge part">部分失败</span></td>
+        <td><code>_ok(r)</code> + 额外断言</td>
+        <td>200</td>
+        <td>true</td>
+        <td style="text-align:center">2</td>
+        <td>批量操作中个别条目因业务原因失败</td>
+      </tr>
+      <tr>
+        <td><span class="badge err">错误响应</span></td>
+        <td><code>_fail(r, code)</code></td>
+        <td>400/500</td>
+        <td>false</td>
+        <td style="text-align:center">15</td>
+        <td>请求级参数校验失败</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>7.1 为什么"部分失败"用 _ok 而不是 _fail？</h3>
+  <p>批量操作的设计模式：请求格式合法 → HTTP 200。失败的条目不导致整个请求被拒绝，而是被收集到 <code>result.failList</code>。这是一种<b>乐观批量处理</b>策略——能成功的尽量成功，失败的单独报告。</p>
+
+  <pre><span class="cm"># 部分失败的标准写法</span>
+data = _ok(_post(url, body))                              <span class="cm"># HTTP 200，整体 success=true</span>
+<span class="kw">assert</span> len(data[<span class="str">"result"</span>][<span class="str">"failList"</span>]) >= <span class="num">1</span>             <span class="cm"># 但某些条目失败了</span></pre>
+</section>
+
+<!-- ═══════════ 8. 6个测试函数 ═══════════ -->
+<section id="s8">
+  <h2>8. 六个测试函数详解</h2>
+
+  <!-- 8.1 -->
+  <h3>8.1 test_create_assets — 批量创建资产库</h3>
+  <table>
+    <thead><tr><th>#</th><th>场景</th><th>断言</th><th>状态码</th><th>分类</th></tr></thead>
+    <tbody>
+      <tr><td>1a</td><td>创建单个资产库</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>1b</td><td>批量创建 3 个</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>1c</td><td>幂等：重复 kbId</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>1d</td><td>不存在的 parentId</td><td><code>_ok()</code> + <code>failList ≥ 1</code></td><td>200</td><td><span class="badge part">部分失败</span></td></tr>
+      <tr><td>1e-1h</td><td>缺 assets / 空 assets / 缺 kbId / 缺 kbName</td><td><code>_fail(r, 400)</code></td><td>400</td><td><span class="badge err">错误</span></td></tr>
+    </tbody>
+  </table>
+  <p>使用 Python 的 <code>for label, body in [...]</code> 循环驱动 4 个参数异常用例，避免重复代码。</p>
+
+  <!-- 8.2 -->
+  <h3>8.2 test_upload_files — 上传文件</h3>
+  <table>
+    <thead><tr><th>#</th><th>场景</th><th>断言</th><th>状态码</th><th>分类</th></tr></thead>
+    <tbody>
+      <tr><td>2a</td><td>正常上传 .xlsx</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>2b</td><td>缺 kbId</td><td><code>_fail(r, 400)</code></td><td>400</td><td><span class="badge err">错误</span></td></tr>
+      <tr><td>2c</td><td>无文件</td><td><code>_fail(r, 400)</code></td><td>400</td><td><span class="badge err">错误</span></td></tr>
+      <tr><td>2d</td><td>不存在的 kbId</td><td><code>assert r.status_code in (400,500)</code></td><td>400/500</td><td><span class="badge err">错误</span></td></tr>
+    </tbody>
+  </table>
+  <p>成功上传后将返回的 fileId 写入全局变量 <code>FILE_ID</code>，供后续测试使用。</p>
+
+  <!-- 8.3 -->
+  <h3>8.3 test_status — 查询文件状态</h3>
+  <table>
+    <thead><tr><th>#</th><th>场景</th><th>断言</th><th>状态码</th><th>分类</th></tr></thead>
+    <tbody>
+      <tr><td>3a</td><td>查询已有文件</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>3b</td><td>查询不存在的 fileId</td><td><code>_ok()</code> + <code>assert st == -1</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>3c-3d</td><td>缺 fileIds / 空 fileIds</td><td><code>_fail(r, 400)</code></td><td>400</td><td><span class="badge err">错误</span></td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <strong>关键设计：</strong>查询不存在的 fileId 返回 HTTP 200 + <code>status=-1</code>（"不存在"），这是<b>语义成功</b>——查询操作本身成功了，只是查询结果是"不存在"。测试用 <code>_ok()</code> 承载，后面再加 <code>assert st == -1</code> 验证业务逻辑。
+  </div>
+
+  <!-- 8.4 -->
+  <h3>8.4 test_update_file — 替换更新文件</h3>
+  <table>
+    <thead><tr><th>#</th><th>场景</th><th>断言</th><th>状态码</th><th>分类</th></tr></thead>
+    <tbody>
+      <tr><td>4a</td><td>正常替换</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>4b</td><td>缺 fileId</td><td><code>_fail(r, 400)</code></td><td>400</td><td><span class="badge err">错误</span></td></tr>
+      <tr><td>4c</td><td>无文件</td><td><code>_fail(r, 400)</code></td><td>400</td><td><span class="badge err">错误</span></td></tr>
+      <tr><td>4d</td><td>不存在的 fileId</td><td><code>assert r.status_code in (400,500)</code></td><td>400/500</td><td><span class="badge err">错误</span></td></tr>
+    </tbody>
+  </table>
+  <p>依赖 <code>FILE_ID</code>，开头有守卫：<code>if not FILE_ID: return</code> 安全跳过。</p>
+
+  <!-- 8.5 -->
+  <h3>8.5 test_search — 向量检索</h3>
+  <table>
+    <thead><tr><th>#</th><th>场景</th><th>断言</th><th>状态码</th><th>分类</th></tr></thead>
+    <tbody>
+      <tr><td>5a</td><td>dense 模式</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>5b</td><td>sparse 模式</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>5c</td><td>hybrid 模式（dense_weight=0.7）</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>5d-5f</td><td>缺 kbIds / 缺 prompt / 空 kbIds</td><td><code>_fail(r, 400)</code></td><td>400</td><td><span class="badge err">错误</span></td></tr>
+    </tbody>
+  </table>
+  <p>用字典解包 <code>{**base, "mode": mode}</code> 构建请求体，三种检索模式复用一个循环。</p>
+
+  <!-- 8.6 -->
+  <h3>8.6 test_delete_files — 批量删除文件</h3>
+  <table>
+    <thead><tr><th>#</th><th>场景</th><th>断言</th><th>状态码</th><th>分类</th></tr></thead>
+    <tbody>
+      <tr><td>6a</td><td>正常删除</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>6b</td><td>验证删除 — 二次查询 status ≠ 22</td><td><code>_ok()</code> + <code>assert st != 22</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>6c</td><td>重复删除 — 幂等</td><td><code>_ok()</code></td><td>200</td><td><span class="badge ok">成功</span></td></tr>
+      <tr><td>6d</td><td>不存在的 fileId</td><td><code>_ok()</code> + <code>assert "失败" in str(result)</code></td><td>200</td><td><span class="badge part">部分失败</span></td></tr>
+      <tr><td>6e</td><td>空 kbfileIdList</td><td><code>_fail(r, 500)</code></td><td>500</td><td><span class="badge err">错误</span></td></tr>
+      <tr><td>6f</td><td>缺 kbId</td><td><code>_fail(r, 400)</code></td><td>400</td><td><span class="badge err">错误</span></td></tr>
+    </tbody>
+  </table>
+  <p>这是唯一有 500 错误码的测试。原因是 Pydantic 模型 <code>kbfileIdList: list[str]</code> 允许空数组通过校验，但路由层的显式检查硬编码了 500（而非 400）。</p>
+</section>
+
+<!-- ═══════════ 9. 主入口 ═══════════ -->
+<section id="s9">
+  <h2>9. 主入口与执行流程</h2>
+
+  <pre><span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="cm"># 打印标题框</span>
+    print(<span class="str">"╔══════════════════════════════════════════╗"</span>)
+    print(<span class="str">"║  知识库 OpenAPI 连通性测试              ║"</span>)
+    print(<span class="str">"╚══════════════════════════════════════════╝"</span>)
+
+    <span class="cm"># 测试函数注册表（按依赖顺序排列）</span>
+    tests = [
+        test_create_assets,   <span class="cm"># 1. 先创建资产库</span>
+        test_upload_files,    <span class="cm"># 2. 上传文件 → 产生 FILE_ID</span>
+        test_status,          <span class="cm"># 3. 查询状态 → 依赖 FILE_ID</span>
+        test_update_file,     <span class="cm"># 4. 替换文件 → 依赖 FILE_ID</span>
+        test_search,          <span class="cm"># 5. 向量检索 → 依赖 KB_ID</span>
+        test_delete_files,    <span class="cm"># 6. 删除文件 → 依赖 FILE_ID</span>
+    ]
+
+    passed = failed = 0
+    <span class="kw">for</span> fn <span class="kw">in</span> tests:
+        <span class="kw">try</span>:
+            fn()                          <span class="cm"># 执行整个测试函数</span>
+            passed += <span class="num">1</span>
+        <span class="kw">except</span> AssertionError <span class="kw">as</span> e:          <span class="cm"># 断言失败 = 预期结果不匹配</span>
+            failed += <span class="num">1</span>
+            print(<span class="str">f"\n  ✗ 断言失败: {e}"</span>)
+        <span class="kw">except</span> Exception <span class="kw">as</span> e:                <span class="cm"># 其他异常 = 测试代码自身出错</span>
+            failed += <span class="num">1</span>
+            print(<span class="str">f"\n  ✗ {type(e).__name__}: {e}"</span>)
+
+    <span class="cm"># 汇总进度条</span>
+    print(<span class="str">f"\n  结果: {'█'*passed}{'░'*failed}  {passed}/{passed+failed} 通过"</span>)</pre>
+
+  <h3>9.1 执行顺序约束</h3>
+  <div class="diagram">
+test_create_assets()          ← 独立（只依赖KB_ID时间戳）
+        │
+test_upload_files()           ← 产生 FILE_ID
+        │
+        ├── test_status()     ← 消费 FILE_ID
+        ├── test_update_file()← 消费 FILE_ID（有守卫跳过）
+        ├── test_search()     ← 独立（只依赖KB_ID）
+        └── test_delete_files()← 消费 FILE_ID（有守卫跳过）</div>
+
+  <h3>9.2 异常捕获策略</h3>
+  <p>主循环区分两种异常：</p>
+  <ul>
+    <li><b><code>AssertionError</code>：</b>被 <code>_ok</code> / <code>_fail</code> 抛出，说明接口行为与预期不符 → 应关注</li>
+    <li><b><code>Exception</code>：</b>测试代码自身抛出（如网络错误、导入失败） → 应修复测试</li>
+  </ul>
+  <p>无论哪种异常，当前测试函数终止，继续执行下一个函数（不因一个接口挂掉而跳过全部）。</p>
+</section>
+
+<!-- ═══════════ 10. 设计模式总结 ═══════════ -->
+<section id="s10">
+  <h2>10. 设计模式总结</h2>
+
+  <table>
+    <thead><tr><th>模式</th><th>代码体现</th><th>收益</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>循环驱动参数化</strong></td>
+        <td><code>for label, body in [("缺 assets", {}), ...]</code></td>
+        <td>4 个 400 用例 3 行代码，消除重复</td>
+      </tr>
+      <tr>
+        <td><strong>断言-输出分离</strong></td>
+        <td><code>_ok(r)</code> 做断言 → <code>_pass(msg)</code> 做输出</td>
+        <td>断言失败立即终止，不打印虚假的"通过"</td>
+      </tr>
+      <tr>
+        <td><strong>返回值链式传递</strong></td>
+        <td><code>data = _ok(_post(...))</code> → <code>data["result"]</code></td>
+        <td>减少中间变量，代码紧凑</td>
+      </tr>
+      <tr>
+        <td><strong>全局状态守卫</strong></td>
+        <td><code>if not FILE_ID: _info("跳过"); return</code></td>
+        <td>后续测试优雅降级，不因前置失败而崩溃</td>
+      </tr>
+      <tr>
+        <td><strong>临时文件生命周期</strong></td>
+        <td><code>xlsx = _xlsx(...) → _upload(xlsx) → _clean(xlsx)</code></td>
+        <td>用完即删，不污染磁盘</td>
+      </tr>
+      <tr>
+        <td><strong>容错状态码断言</strong></td>
+        <td><code>assert r.status_code in (400, 500)</code></td>
+        <td>接受下游异常的不确定性，不因实现细节导致测试脆断</td>
+      </tr>
+      <tr>
+        <td><strong>unittest-free 风格</strong></td>
+        <td>不用 unittest/pytest，纯函数 + 裸 assert</td>
+        <td>零依赖，直接 <code>python test_api.py</code> 运行</td>
+      </tr>
+      <tr>
+        <td><strong>进程内测试</strong></td>
+        <td><code>TestClient(app)</code> 不经过网络</td>
+        <td>极快，无端口冲突，CI 友好</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  生成自 <code>kb/openapi/test_api.py</code> &nbsp;·&nbsp; 2026-06-11
+</footer>
+
+</div>
+</body>
+</html>

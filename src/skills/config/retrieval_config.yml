@@ -1,0 +1,14 @@
+version: 1
+
+defect_recommendation_retrieval:
+  target_collections:
+    - kb_risk         #风险知识
+    # - kb_test_defect  #测试缺陷（暂无数据）
+    # - kb_prod_defect  #生产缺陷（暂无数据）
+
+  retrieval_params:
+    top_k: 20
+
+  rerank:
+    enabled: true
+    top_k_after_rerank: 10

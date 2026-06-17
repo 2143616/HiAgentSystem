@@ -19,7 +19,7 @@ ROOT_DIR = os.path.dirname(os.path.dirname(CURRENT_DIR))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
-
+#LazyTool 懒加载：Agent 初始化只注册工具信息，真正 LLM 调用函数时才动态 import 代码，减少项目启动耗时；
 class LazyTool(BaseTool):
     """
     懒加载工具包装器。
@@ -80,6 +80,7 @@ class SkillRegistry:
         根据函数元数据动态构建 Pydantic 参数模型
         这是关键：让 LLM 知道每个工具需要什么参数
         """
+        #拿 yaml 里args_schema；没有参数字典 → 生成无任何字段的空 Pydantic 模型。
         args_schema = func_meta.get("args_schema", {})
         if not args_schema:
             # 默认空参数
@@ -87,7 +88,8 @@ class SkillRegistry:
                 f"{func_meta['name']}_args",
                 __base__=BaseModel
             )
-        
+
+        #不靠注解，纯靠yaml里写的描述文字自动推断数据类型
         fields = {}
         for param_name, param_desc in args_schema.items():
             # 解析参数描述，提取类型信息
@@ -102,17 +104,19 @@ class SkillRegistry:
                 param_type = int
             elif "bool" in param_desc.lower():
                 param_type = bool
-            
             # 使用 Field 添加描述
+            # 组装 Pydantic 字段规则
             if is_required:
                 fields[param_name] = (param_type, Field(..., description=param_desc))
             else:
                 fields[param_name] = (Optional[param_type], Field(None, description=param_desc))
         
         # 动态创建 Pydantic 模型
+        #返回一个动态生成的 Pydantic Model 类（type [BaseModel]）
         model_name = f"{func_meta['name']}_args"
         return create_model(model_name, __base__=BaseModel, **fields)
 
+    #按标签过滤技能配置，自动批量生成 LazyTool 工具实例，返回工具列表，直接丢进 BaseAgent 的 tools 参数，给 ReAct 智能体挂载可用工具。
     def get_tools_by_tags(self, tags: List[str]) -> List[BaseTool]:
         """根据标签筛选并返回懒加载工具列表"""
         tools = []
@@ -133,6 +137,7 @@ class SkillRegistry:
                     tools.append(tool)
         return tools
 
+    #用DFS 深度优先 + 后序入栈做简易拓扑排序，算出「目标技能需要的全部依赖技能，且依赖在前、自身在后」的加载顺序列表，保证先加载依赖，再加载本体。
     def resolve_dependencies(self, skill_name: str) -> List[str]:
         """解析技能依赖链"""
         # 简化版拓扑排序逻辑
@@ -148,3 +153,4 @@ class SkillRegistry:
                 stack.append(name)
         dfs(skill_name)
         return stack
+

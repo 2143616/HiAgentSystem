@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HiAgentSystem — Skill 系统架构文档</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --card-bg: #ffffff;
+    --text: #212529;
+    --text-secondary: #6c757d;
+    --border: #dee2e6;
+    --accent: #2563eb;
+    --accent-light: #eff6ff;
+    --code-bg: #f1f5f9;
+    --highlight: #fef9c3;
+    --success: #16a34a;
+    --warning: #ea580c;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    padding: 24px;
+  }
+  .container { max-width: 1080px; margin: 0 auto; }
+
+  h1 { font-size: 2rem; margin-bottom: 8px; color: #111827; }
+  h2 { font-size: 1.4rem; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); color: #111827; }
+  h3 { font-size: 1.15rem; margin: 28px 0 10px; color: #1e293b; }
+  .subtitle { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 32px; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin: 20px 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .card h3:first-child { margin-top: 0; }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    overflow-x: auto;
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    margin: 12px 0;
+  }
+
+  code {
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+    font-size: 0.875em;
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  pre code { background: none; padding: 0; }
+
+  .flow {
+    background: var(--accent-light);
+    border-left: 4px solid var(--accent);
+    padding: 16px 20px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    margin: 12px 0;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+    font-size: 0.85rem;
+    line-height: 1.9;
+    white-space: pre;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 0.925rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    text-align: left;
+  }
+  th { background: #f1f5f9; font-weight: 600; }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .tag-core { background: #dbeafe; color: #1e40af; }
+  .tag-config { background: #fef3c7; color: #92400e; }
+  .tag-impl { background: #dcfce7; color: #166534; }
+  .tag-tool { background: #f3e8ff; color: #7c3aed; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+
+  .step-num {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    width: 26px; height: 26px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+  .toc { line-height: 2.2; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>🧩 HiAgentSystem — Skill 系统架构文档</h1>
+<p class="subtitle">声明式技能注册 · 懒加载工具代理 · 双路径执行模型</p>
+
+<!-- ====== TOC ====== -->
+<div class="card toc">
+<h3>📑 目录</h3>
+<ol>
+  <li><a href="#overview">整体架构概览</a></li>
+  <li><a href="#three-files">三文件协作模式</a></li>
+  <li><a href="#registry">核心引擎：SkillRegistry + LazyTool</a></li>
+  <li><a href="#baseagent">工具注入：BaseAgent</a></li>
+  <li><a href="#two-paths">双路径执行模型</a></li>
+  <li><a href="#loading">端到端加载流程</a></li>
+  <li><a href="#patterns">关键设计模式</a></li>
+  <li><a href="#inventory">文件清单</a></li>
+  <li><a href="#config">配置参考</a></li>
+</ol>
+</div>
+
+<!-- ====== 1. Overview ====== -->
+<h2 id="overview">1. 整体架构概览</h2>
+
+<p>Skill 系统是 HiAgentSystem 的<strong>工具供给层</strong>。它负责将 Python 函数以"技能"的形式注册、管理和分发给上层调用者——既包括 LLM 驱动的 ReAct Agent，也包括传统的服务编排类。</p>
+
+<div class="card">
+<h3>架构分层</h3>
+<pre><code>┌──────────────────────────────────────────────────┐
+│              调用层 (Consumers)                    │
+│  ┌──────────────────┐  ┌───────────────────────┐ │
+│  │  ReAct Agent     │  │  Service 类            │ │
+│  │  (LLM 自主调用)   │  │  (程序化链式调用)       │ │
+│  └────────┬─────────┘  └───────────┬───────────┘ │
+├───────────┼────────────────────────┼─────────────┤
+│           │    工具供给层 (Skill)    │             │
+│  ┌────────▼─────────────────────────▼──────────┐ │
+│  │  SkillRegistry + LazyTool                   │ │
+│  │  · YAML → 元数据解析                          │ │
+│  │  · 动态 Pydantic args_schema                 │ │
+│  │  · importlib 懒加载                           │ │
+│  └──────────────────────┬──────────────────────┘ │
+│                         │                        │
+│  ┌──────────────────────▼──────────────────────┐ │
+│  │  BaseAgent                                   │ │
+│  │  · LangGraph create_react_agent              │ │
+│  │  · MemorySaver 跨轮次记忆                     │ │
+│  └──────────────────────┬──────────────────────┘ │
+├─────────────────────────┼────────────────────────┤
+│              实现层 (Implementations)             │
+│  ┌──────────────────────▼──────────────────────┐ │
+│  │  Python 技能模块                              │ │
+│  │  xmind_skill.py / file_parser.py / ...       │ │
+│  └─────────────────────────────────────────────┘ │
+│                                                   │
+│  ┌─────────────────────────────────────────────┐ │
+│  │  底层工具 (src/tools/)                        │ │
+│  │  embedding / milvus / retrieval / ...        │ │
+│  └─────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────┘</code></pre>
+</div>
+
+<p><strong>核心理念：声明式定义 + 懒加载执行。</strong>技能的元数据（名称、标签、参数、依赖）在 YAML 中集中声明；代码在 LLM 真正决定调用时才通过 <code>importlib</code> 动态加载。</p>
+
+<!-- ====== 2. Three Files ====== -->
+<h2 id="three-files">2. 三文件协作模式</h2>
+
+<p>每个技能由三个文件协作定义：</p>
+
+<div class="two-col">
+<div class="card">
+<h3>📄 <code>xmind_skill.yml</code></h3>
+<p><span class="tag tag-config">YAML 配置</span></p>
+<p><strong>受众：系统（SkillRegistry）</strong></p>
+<p>定义技能的元数据注册表：名称、版本、标签、模块路径、函数列表、参数模式。这是技能加载的<strong>唯一入口</strong>。</p>
+<pre><code>skills:
+  - name: "xmind_converter"
+    tags: ["xmind", "general"]
+    module_path: "src.skills...xmind_skill"
+    functions:
+      - name: "xmind_to_json"
+        args_schema:
+          file_path: "string (required): ..."</code></pre>
+</div>
+
+<div class="card">
+<h3>🐍 <code>xmind_skill.py</code></h3>
+<p><span class="tag tag-impl">Python 实现</span></p>
+<p><strong>受众：系统（LazyTool 动态 import）</strong></p>
+<p>真正的执行逻辑。包含 <code>xmind_to_json()</code>、<code>json_to_xmind()</code> 等函数，在 LLM 调用工具时才被 <code>importlib</code> 加载。</p>
+<pre><code>def xmind_to_json(file_path: str) -> str:
+    workbook = xmind.load(file_path)
+    ...
+    return json.dumps(result)
+
+def json_to_xmind(json_data, file_name):
+    ...</code></pre>
+</div>
+</div>
+
+<div class="card" style="margin-top:0">
+<h3>📝 <code>xmind_skill.md</code></h3>
+<p><span class="tag tag-impl">Markdown 文档</span></p>
+<p><strong>受众：开发者（人眼阅读）</strong></p>
+<p>纯文档文件，<strong>不被任何代码加载</strong>。描述技能功能、依赖环境、使用示例。是给开发者看的 README。</p>
+<pre><code># XMind Converter Skill
+## 依赖
+- Python Package: XMind
+
+## 功能列表
+1. xmind_to_json: 读取 .xmind → JSON
+2. json_to_xmind: JSON → .xmind
+
+## 使用示例
+from skills.xmind_skill import json_to_xmind
+json_to_xmind(data, "output.xmind")</code></pre>
+</div>
+
+<!-- ====== 3. Registry ====== -->
+<h2 id="registry">3. 核心引擎：SkillRegistry + LazyTool</h2>
+
+<p>这是整个 skill 系统的心脏，位于 <code>src/core/skill_registry.py</code>。</p>
+
+<div class="card">
+<h3>3.1 LazyTool — 懒加载工具包装器</h3>
+<pre><code>class LazyTool(BaseTool):
+    """初始化时只存元数据，_run() 调用时才 importlib 动态加载代码"""
+    name: str                  # 工具名 = "{技能名}_{函数名}"
+    description: str           # LLM 看到的工具描述
+    module_path: str           # Python 模块路径
+    function_name: str         # 要调用的函数名
+    args_schema: BaseModel     # 动态生成的 Pydantic 参数模型
+
+    def _run(self, *args, **kwargs) -> str:
+        # 🔑 关键：运行时动态导入，实现代码级渐进式披露
+        module = importlib.import_module(self.module_path)
+        func = getattr(module, self.function_name)
+        return func(*args, **kwargs)</code></pre>
+
+<p><strong>设计意图：</strong>Agent 初始化时不导入任何技能代码，LLM 看到的是"工具目录"（名称 + 描述 + 参数 schema）。只有 LLM 真正决定调用某个工具时，代码才被加载到内存。这显著降低了冷启动开销。</p>
+</div>
+
+<div class="card">
+<h3>3.2 SkillRegistry — 技能注册中心</h3>
+
+<table>
+  <tr><th>方法</th><th>功能</th></tr>
+  <tr>
+    <td><code>_load_manifest()</code></td>
+    <td>读取所有 YAML 配置，验证依赖关系，将技能元数据存入 <code>self.skills_meta</code> 字典</td>
+  </tr>
+  <tr>
+    <td><code>_build_args_schema(func_meta)</code></td>
+    <td>解析 YAML 中的参数字符串（如 <code>"string (required): 文件路径"</code>），<strong>动态创建 Pydantic BaseModel</strong>，让 LLM 理解每个工具的参数类型和是否必填</td>
+  </tr>
+  <tr>
+    <td><code>get_tools_by_tags(tags)</code></td>
+    <td>按标签筛选技能，为每个函数创建 <code>LazyTool</code> 实例并返回。这是 <strong>YAML → LangChain Tool 的桥梁</strong></td>
+  </tr>
+  <tr>
+    <td><code>resolve_dependencies(skill_name)</code></td>
+    <td>DFS 拓扑排序解析依赖链，确保依赖技能先于被依赖技能加载</td>
+  </tr>
+</table>
+</div>
+
+<div class="card">
+<h3>3.3 动态参数 Schema 生成（核心魔法）</h3>
+<p>YAML 中的参数描述是纯文本字符串，<code>_build_args_schema()</code> 通过关键字匹配自动推断类型：</p>
+<table>
+  <tr><th>YAML 描述</th><th>推断类型</th><th>Pydantic Field</th></tr>
+  <tr><td><code>"string (required): 文件路径"</code></td><td><code>str</code></td><td><code>Field(...)</code> (必填)</td></tr>
+  <tr><td><code>"object (required): JSON 数据"</code></td><td><code>dict</code></td><td><code>Field(...)</code> (必填)</td></tr>
+  <tr><td><code>"string: 输出文件名"</code></td><td><code>str</code></td><td><code>Field(None)</code> (可选)</td></tr>
+  <tr><td><code>"int (required): 批次大小"</code></td><td><code>int</code></td><td><code>Field(...)</code> (必填)</td></tr>
+  <tr><td><code>"bool: 是否启用"</code></td><td><code>bool</code></td><td><code>Field(None)</code> (可选)</td></tr>
+</table>
+<p>最终调用 <code>create_model()</code> 动态生成一个 Pydantic 类作为工具的 <code>args_schema</code>，LLM 通过这个 schema 学会如何传参。</p>
+</div>
+
+<!-- ====== 4. BaseAgent ====== -->
+<h2 id="baseagent">4. 工具注入：BaseAgent</h2>
+
+<p><code>BaseAgent</code>（位于 <code>src/core/agent_base.py</code>）是技能工具的最终消费者。它本身<strong>不知道"技能"这个概念</strong>——它只接受一个通用的 <code>tools: list</code>。</p>
+
+<div class="card">
+<pre><code>class BaseAgent:
+    def __init__(self, name: str, tools: list, system_prompt: str):
+        # 1. 从 config.yml 加载 LLM 配置
+        llm_config = config["llm"]
+        model = init_chat_model(
+            llm_config["model"],
+            model_provider=llm_config["provider"],
+            openai_api_key=llm_config["api_key"],
+            openai_api_base=llm_config["url"],
+        )
+        # 2. 构建 LangGraph ReAct Agent
+        # tools 可以是 LazyTool 实例，也可以是 @tool 装饰的普通函数
+        self.agent = create_react_agent(
+            model, tools,
+            checkpointer=MemorySaver()  # 跨轮次对话记忆
+        )
+
+    def stream(self, user_input, history=None):
+        """流式执行，逐 token 产出消息"""
+        messages = [SystemMessage(content=self.system_prompt)]
+        if history:
+            messages.extend(history)
+        messages.append(HumanMessage(content=user_input))
+        return self.agent.stream({"messages": messages},
+                                 stream_mode="values",
+                                 config={"configurable": {"thread_id": "default"}})</code></pre>
+</div>
+
+<p><strong>关键点：</strong></p>
+<ul>
+  <li><code>MemorySaver()</code> 是 LangGraph 的检查点机制，在 <code>thread_id: "default"</code> 下保存对话历史，实现跨轮次记忆。</li>
+  <li>系统提示不通过 <code>create_react_agent</code> 的 <code>prompt</code> 参数传入（避免模式冲突），而是在 <code>invoke()/stream()</code> 时手动注入 <code>SystemMessage</code>。</li>
+  <li>工具列表是异构的：<code>LazyTool</code>（来自 SkillRegistry）和 <code>@tool</code> 函数（如 <code>check_file_exists</code>）可以混用。</li>
+</ul>
+
+<!-- ====== 5. Two Paths ====== -->
+<h2 id="two-paths">5. 双路径执行模型</h2>
+
+<p>技能系统支持两种截然不同的调用路径，适用于不同的场景：</p>
+
+<div class="two-col">
+<div class="card">
+<h3>🤖 Agent 路径（LLM 自主决策）</h3>
+<p><span class="tag tag-core">ReAct 循环</span></p>
+<pre><code>YAML 声明
+  ↓
+SkillRegistry
+  ↓
+LazyTool 实例
+  ↓
+BaseAgent (LangGraph ReAct)
+  ↓
+LLM 决定何时调用哪个工具
+  ↓
+LazyTool._run() → importlib
+  ↓
+技能函数执行 → 返回结果给 LLM</code></pre>
+<p><strong>适用场景：</strong>需要 LLM 理解上下文后自主规划步骤的开放任务。例如：用户说"生成测试大纲" → LLM 分析需求 → 调用 <code>json_to_xmind</code> → 调用 <code>check_file_exists</code> 验证。</p>
+<p><strong>当前使用：</strong>XMind 技能（通过 <code>xmind_skill.yml</code> 注册）</p>
+</div>
+
+<div class="card">
+<h3>⚡ Service 路径（程序化链式调用）</h3>
+<p><span class="tag tag-tool">直接导入</span></p>
+<pre><code>Service 类直接 import 技能模块
+  ↓
+按固定顺序调用函数
+  ↓
+不经过 LLM 决策</code></pre>
+<p><strong>适用场景：</strong>流程固定、无需 LLM 判断的管道任务。</p>
+<p><strong>当前使用：</strong></p>
+<ul>
+  <li><code>DefectRecommendationService</code> → 导入 <code>file_parser</code> + <code>transaction_extract</code> + <code>transaction_match</code></li>
+  <li><code>StoreKnowledgeService</code> → 导入 <code>file_parser</code> + <code>kb_build</code></li>
+</ul>
+</div>
+</div>
+
+<!-- ====== 6. Loading Flow ====== -->
+<h2 id="loading">6. 端到端加载流程</h2>
+
+<div class="card">
+<h3>以 XMind 技能为例的完整数据流</h3>
+
+<div class="flow"><span class="step-num">1</span> SkillRegistry(["xmind_skill.yml"])
+<span class="step-num">2</span>   └─ _load_manifest()
+<span class="step-num">3</span>        └─ yaml.safe_load() 解析 YAML
+<span class="step-num">4</span>        └─ skills_meta["xmind_converter"] = {
+<span class="step-num">5</span>               name: "xmind_converter",
+<span class="step-num">6</span>               tags: ["xmind", "general"],
+<span class="step-num">7</span>               module_path: "src.skills.general.xmind.xmind_skill",
+<span class="step-num">8</span>               functions: [
+<span class="step-num">9</span>                 {name: "xmind_to_json", args_schema: {file_path: "string (required): ..."}},
+<span class="step-num">10</span>                 {name: "json_to_xmind", args_schema: {json_data: "object (required): ...", ...}}
+<span class="step-num">11</span>               ]
+<span class="step-num">12</span>             }
+<span class="step-num">13</span>
+<span class="step-num">14</span> get_tools_by_tags(["xmind"])
+<span class="step-num">15</span>   └─ 遍历 skills_meta，匹配 tag "xmind"
+<span class="step-num">16</span>   └─ 为每个 function 调用 _build_args_schema()
+<span class="step-num">17</span>        └─ 解析 "string (required): xmind 文件路径"
+<span class="step-num">18</span>        └─ create_model("xmind_to_json_args", file_path=(str, Field(...)))
+<span class="step-num">19</span>   └─ 创建 LazyTool 实例:
+<span class="step-num">20</span>        LazyTool(
+<span class="step-num">21</span>          name="xmind_converter_xmind_to_json",
+<span class="step-num">22</span>          description="将原生.xmind 文件解析为 JSON 结构\n参数说明: {...}",
+<span class="step-num">23</span>          module_path="src.skills.general.xmind.xmind_skill",  ← 存着，不导入
+<span class="step-num">24</span>          function_name="xmind_to_json",
+<span class="step-num">25</span>          args_schema=&lt;动态 Pydantic 模型&gt;
+<span class="step-num">26</span>        )
+<span class="step-num">27</span>   └─ 返回 [LazyTool, LazyTool]  ← 两个工具
+<span class="step-num">28</span>
+<span class="step-num">29</span> BaseAgent(name="TestOutlineAgent", tools=[LazyTool, LazyTool, check_file_exists])
+<span class="step-num">30</span>   └─ create_react_agent(model, tools, MemorySaver())
+<span class="step-num">31</span>        └─ LLM 看到 3 个工具的签名和描述
+<span class="step-num">32</span>
+<span class="step-num">33</span> # ===== 运行时 =====
+<span class="step-num">34</span> agent.stream("为用户小明生成测试大纲")
+<span class="step-num">35</span>   └─ LLM 思考: "我需要调用 json_to_xmind"
+<span class="step-num">36</span>   └─ LangGraph 触发 LazyTool._run(kwargs={json_data=..., file_name=...})
+<span class="step-num">37</span>        └─ importlib.import_module("src.skills.general.xmind.xmind_skill")  ← 首次加载
+<span class="step-num">38</span>        └─ func = getattr(module, "json_to_xmind")
+<span class="step-num">39</span>        └─ func(json_data=..., file_name=...)
+<span class="step-num">40</span>        └─ 返回 "XMind 文件已生成: /path/to/output.xmind"</div>
+</div>
+
+<!-- ====== 7. Patterns ====== -->
+<h2 id="patterns">7. 关键设计模式</h2>
+
+<div class="card">
+<h3>7.1 懒加载（Lazy Loading）</h3>
+<p><strong>问题：</strong>项目启动时如果导入所有技能模块，会拖慢启动速度，且大部分技能可能不被使用。</p>
+<p><strong>方案：</strong><code>LazyTool</code> 在初始化时只存储 <code>module_path</code> 和 <code>function_name</code> 字符串，在 <code>_run()</code> 被调用时才 <code>importlib.import_module()</code>。这是代码级的渐进式披露（Progressive Disclosure）。</p>
+</div>
+
+<div class="card">
+<h3>7.2 声明式注册（Declarative Registration）</h3>
+<p><strong>问题：</strong>如何让非开发人员也能添加新技能？如何集中管理所有技能元数据？</p>
+<p><strong>方案：</strong>YAML 作为单一事实来源。添加新技能只需：① 写 Python 函数 ② 在 YAML 中加一条配置。无需修改任何注册代码。<code>_build_args_schema()</code> 从描述文本自动推断类型，省去了手写 Pydantic 模型的步骤。</p>
+</div>
+
+<div class="card">
+<h3>7.3 同步→异步桥接（Thread + Queue Bridge）</h3>
+<p><strong>问题：</strong>LangChain 的 <code>agent.stream()</code> 是同步生成器，而 FastAPI 的 <code>StreamingResponse</code> 需要异步生成器。</p>
+<p><strong>方案：</strong>子线程跑同步 Agent → <code>queue.Queue</code> 传递数据 → 主协程通过 <code>loop.run_in_executor(None, q.get)</code> 消费队列并 <code>yield</code>。详见 <code>test_outline_service.py</code> 的 <code>stream_execute()</code> 方法。</p>
+</div>
+
+<div class="card">
+<h3>7.4 标签过滤（Tag-based Filtering）</h3>
+<p><strong>问题：</strong>不同 Agent 需要不同的工具子集，如何灵活组合？</p>
+<p><strong>方案：</strong>YAML 中每个技能带有 <code>tags</code> 字段。调用 <code>get_tools_by_tags(["xmind"])</code> 只返回匹配的工具。一个 Agent 只需看到它需要的工具，减少 LLM 的上下文噪音。</p>
+</div>
+
+<div class="card">
+<h3>7.5 异构工具混合</h3>
+<p><strong>问题：</strong>有些工具适合走 YAML 注册（复杂技能），有些适合直接用 <code>@tool</code> 装饰器（简单工具函数）。</p>
+<p><strong>方案：</strong><code>BaseAgent</code> 接受通用 <code>tools: list</code>，<code>LazyTool</code> 和 <code>@tool</code> 函数可以混在同一个列表中。两者都是 <code>BaseTool</code> 的子类，LangGraph 无差别对待。</p>
+<pre><code>tools = registry.get_tools_by_tags(["xmind"])   # LazyTool 列表
+tools.append(check_file_exists)                   # @tool 装饰的普通函数
+agent = BaseAgent(tools=tools, ...)               # 混合使用</code></pre>
+</div>
+
+<!-- ====== 8. Inventory ====== -->
+<h2 id="inventory">8. 文件清单</h2>
+
+<table>
+  <tr><th>类别</th><th>文件</th><th>角色</th></tr>
+
+  <tr>
+    <td rowspan="3"><span class="tag tag-core">核心引擎</span></td>
+    <td><code>src/core/skill_registry.py</code></td>
+    <td>SkillRegistry + LazyTool 类定义</td>
+  </tr>
+  <tr>
+    <td><code>src/core/agent_base.py</code></td>
+    <td>BaseAgent：LangGraph ReAct Agent 封装</td>
+  </tr>
+  <tr>
+    <td><code>src/prompts/test_outline_prompts.py</code></td>
+    <td>Agent 系统提示词（4 步工作流）</td>
+  </tr>
+
+  <tr>
+    <td rowspan="3"><span class="tag tag-config">YAML 配置</span></td>
+    <td><code>src/skills/config/xmind_skill.yml</code></td>
+    <td>XMind 技能注册清单</td>
+  </tr>
+  <tr>
+    <td><code>src/skills/config/retrieval_config.yml</code></td>
+    <td>RAG 检索参数配置（非技能注册）</td>
+  </tr>
+  <tr>
+    <td><code>src/skills/config/milvus_collections_config.yml</code></td>
+    <td>Milvus 集合模式定义（非技能注册）</td>
+  </tr>
+
+  <tr>
+    <td rowspan="5"><span class="tag tag-impl">技能实现</span></td>
+    <td><code>src/skills/general/xmind/xmind_skill.py</code></td>
+    <td>XMind ↔ JSON 双向转换</td>
+  </tr>
+  <tr>
+    <td><code>src/skills/general/xmind/xmind_skill.md</code></td>
+    <td>XMind 技能开发者文档（纯文档）</td>
+  </tr>
+  <tr>
+    <td><code>src/skills/general/file_parse/file_parser.py</code></td>
+    <td>文件解析适配器（当前仅 xlsx）</td>
+  </tr>
+  <tr>
+    <td><code>src/skills/general/knowledge_base_build/kb_build.py</code></td>
+    <td>知识库构建：文本 → 向量 → Milvus</td>
+  </tr>
+  <tr>
+    <td><code>src/skills/general/transaction_skills/transaction_extract.py</code><br><code>src/skills/general/transaction_skills/transaction_match.py</code></td>
+    <td>交易提取 & 交易匹配（RAG 检索）</td>
+  </tr>
+
+  <tr>
+    <td rowspan="7"><span class="tag tag-tool">底层工具</span></td>
+    <td><code>src/tools/embedding_tools.py</code></td>
+    <td>文本向量化（DashScope / 本地服务）</td>
+  </tr>
+  <tr>
+    <td><code>src/tools/file_parse_tools.py</code></td>
+    <td>Excel 解析（openpyxl）</td>
+  </tr>
+  <tr>
+    <td><code>src/tools/file_utils_tools.py</code></td>
+    <td>文件检查工具（LangChain @tool）</td>
+  </tr>
+  <tr>
+    <td><code>src/tools/milvus_tools.py</code></td>
+    <td>Milvus 集合管理与实体入库</td>
+  </tr>
+  <tr>
+    <td><code>src/tools/retrieval_tools.py</code></td>
+    <td>混合检索管线（稠密 + 稀疏 + 重排序）</td>
+  </tr>
+  <tr>
+    <td><code>src/tools/transaction_extract_tools.py</code></td>
+    <td>交易字符串提取</td>
+  </tr>
+  <tr>
+    <td><code>src/tools/fastapi_tools.py</code></td>
+    <td>FastAPI 离线 Swagger 挂载</td>
+  </tr>
+
+  <tr>
+    <td rowspan="3"><span class="tag tag-core">消费方</span></td>
+    <td><code>src/services/test_outline_service.py</code></td>
+    <td>测试大纲服务（Agent 路径 + SSE 流式）</td>
+  </tr>
+  <tr>
+    <td><code>src/services/defect_recommendation_service.py</code></td>
+    <td>缺陷推荐服务（Service 路径）</td>
+  </tr>
+  <tr>
+    <td><code>src/services/store_knowledge_service.py</code></td>
+    <td>知识存储服务（Service 路径）</td>
+  </tr>
+</table>
+
+<!-- ====== 9. Config ====== -->
+<h2 id="config">9. 配置参考（config.yml 节选）</h2>
+
+<div class="card">
+<pre><code># LLM 大模型配置
+llm:
+  provider: "openai"
+  model: "qwen-turbo"
+  url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  api_key: "sk-..."
+
+# 本地 Embedding 配置
+local_embedding:
+  backend: "dashscope"           # local / dashscope
+  url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  embedding_model: "text-embedding-v3"
+  embedding_dim: 1024
+  rerank_batch_size: 8           # 默认批次大小
+
+# 文件输出目录
+FileUrl:
+  base_dir: "files"              # XMind 等文件输出基础目录</code></pre>
+</div>
+
+<hr>
+
+<div class="card">
+<h3>🔑 一句话总结</h3>
+<p style="font-size:1.1rem;margin:0">
+Skill 系统 = <strong>YAML 声明元数据</strong> + <strong>SkillRegistry 生成 LazyTool</strong> + <strong>BaseAgent 注入 LangGraph ReAct</strong> + <strong>importlib 运行时懒加载</strong>。支持 Agent 路径（LLM 自主调用）和 Service 路径（程序化调用）两种消费模式。
+</p>
+</div>
+
+</div>
+</body>
+</html>

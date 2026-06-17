@@ -16,6 +16,7 @@
               text-color="#FFF"
               active-text-color="#FFF">
                 <el-menu-item index="/home/requirement-outline/generate">需求大纲生成</el-menu-item>
+                <el-menu-item index="/home/requirement-outline/defect-recommendation">缺陷推荐</el-menu-item>
               </el-menu>
             </template>
         </el-page-header>

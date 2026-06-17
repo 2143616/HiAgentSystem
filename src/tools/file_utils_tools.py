@@ -31,10 +31,16 @@ def check_file_exists(file_type: str, file_name: str) -> str:
         >>> check_file_exists("xmind", "test_260330.xmind")
         '文件存在: file/xmind/test_260330.xmind\\n大小: 15.2 KB\\n修改时间: 2026-03-30 19:30:00'
     """
-    # 规范化路径
-    file_dir = os.path.join(config["FileUrl"]["base_dir"], file_type)
+    # 规范化路径（以项目根目录为基准，避免 CWD 变化导致路径错误）
+    file_dir = os.path.join(ROOT_DIR, config["FileUrl"]["base_dir"], file_type)
     file_path = os.path.abspath(os.path.join(file_dir, file_name))
-    
+
+    # 兜底：file_name 不带扩展名时自动补上
+    if not os.path.exists(file_path) and not file_name.endswith(f".{file_type}"):
+        alt_path = os.path.abspath(os.path.join(file_dir, f"{file_name}.{file_type}"))
+        if os.path.exists(alt_path):
+            file_path = alt_path
+
     if os.path.exists(file_path):
         if os.path.isfile(file_path):
             # 获取文件信息
@@ -72,7 +78,7 @@ def list_directory(file_type: str) -> str:
     返回:
         str: 目录内容列表
     """
-    dir_path = os.path.join(config["FileUrl"]["base_dir"], file_type)
+    dir_path = os.path.join(ROOT_DIR, config["FileUrl"]["base_dir"], file_type)
     if not os.path.exists(dir_path):
         return f"目录不存在: {dir_path}"
     

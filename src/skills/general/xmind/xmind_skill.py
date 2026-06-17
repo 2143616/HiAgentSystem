@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 import json
 import os
+import zipfile
 from typing import Any
 import xmind
 import yaml
@@ -48,8 +49,8 @@ def json_to_xmind(json_data: Any, file_name: str) -> str:
     else:
         data = json_data
 
-    # 确保输出目录存在
-    xmind_output_dir = os.path.join(config["FileUrl"]["base_dir"], "xmind")
+    # 确保输出目录存在（使用 ROOT_DIR 拼接为绝对路径）
+    xmind_output_dir = os.path.join(ROOT_DIR, config["FileUrl"]["base_dir"], "xmind")
     os.makedirs(xmind_output_dir, exist_ok=True)
     output_path = os.path.join(xmind_output_dir, file_name + ".xmind")
 
@@ -65,16 +66,48 @@ def json_to_xmind(json_data: Any, file_name: str) -> str:
     
     # 保存文件
     xmind.save(workbook, path=output_path)
+
+    # 补充 META-INF/manifest.xml（xmind 库对新建文件不会自动生成，缺失会导致 XMind 打开闪退）
+    _inject_manifest(output_path)
+
     return output_path
+
+MANIFEST_XML_CONTENT = """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<manifest xmlns="urn:xmind:xmap:xmlns:manifest:1.0">
+    <file-entry full-path="content.xml" media-type="text/xml"/>
+    <file-entry full-path="META-INF/" media-type=""/>
+    <file-entry full-path="META-INF/manifest.xml" media-type="text/xml"/>
+    <file-entry full-path="styles.xml" media-type="text/xml"/>
+    <file-entry full-path="comments.xml" media-type="text/xml"/>
+</manifest>
+"""
+
+
+def _inject_manifest(xmind_path: str) -> None:
+    """
+    xmind 库保存新文件时不会写入 META-INF/manifest.xml，
+    缺失该文件会导致 XMind 客户端打开后闪退。
+    此函数在已生成的 xmind(zip) 中补充该文件。
+    """
+    if not os.path.exists(xmind_path):
+        return
+    with zipfile.ZipFile(xmind_path, "a", zipfile.ZIP_DEFLATED) as zf:
+        if "META-INF/manifest.xml" not in zf.namelist():
+            zf.writestr("META-INF/manifest.xml", MANIFEST_XML_CONTENT)
+
 
 def _build_topic(parent_topic, data):
     if isinstance(data, dict):
         if "title" in data:
             parent_topic.setTitle(data["title"])
-        if "children" in data:
-            for child in data["children"]:
-                sub = parent_topic.addSubTopic()
-                _build_topic(sub, child)
+        # 兼容 content（doc2json 格式）和 children（xmind 标准格式）
+        items = data.get("children") or data.get("content") or []
+        for child in items:
+            if isinstance(child, dict) and "text" in child and "title" not in child:
+                # doc2json 叶子节点 {"text": "..."} → 转为 xmind 叶子
+                child = {"title": child["text"]}
+            sub = parent_topic.addSubTopic()
+            _build_topic(sub, child)
     elif isinstance(data, str):
         parent_topic.setTitle(data)
 
@@ -111,5 +144,5 @@ if __name__ == "__main__":
             }
         ]
     }
-    json_to_xmind(project_data, "test_example")
-    print("XMind 文件已生成: src/skills/general/xmind/output/test_example.xmind")
+    output_path = json_to_xmind(project_data, "test_example")
+    print(f"XMind 文件已生成: {output_path}")

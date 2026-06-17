@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HiAgentSystem — 项目代码逻辑梳理</title>
+<style>
+  :root {
+    --c0: #1a237e; --c1: #2e7d32; --c2: #e65100; --c3: #c62828; --c4: #1565c0;
+    --bg: #f5f7fa; --card: #fff; --code-bg: #f4f5f7; --text: #263238; --muted: #607d8b; --border: #e0e0e0;
+    --r: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; padding: 24px 16px; }
+  .container { max-width: 1160px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 36px; }
+  header h1 { font-size: 32px; color: var(--c0); margin-bottom: 6px; }
+  header .sub { color: var(--muted); font-size: 14px; }
+
+  nav.toc { background: var(--card); border-radius: var(--r); padding: 22px 28px; margin-bottom: 32px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  nav.toc h2 { font-size: 18px; color: var(--c0); margin-bottom: 10px; }
+  nav.toc ol { padding-left: 22px; columns: 2; column-gap: 40px; }
+  nav.toc li { font-size: 13.5px; margin-bottom: 3px; }
+  nav.toc a { color: var(--c4); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+
+  section { background: var(--card); border-radius: var(--r); padding: 28px 32px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  section h2 { font-size: 22px; color: var(--c0); border-bottom: 2px solid #e8eaf6; padding-bottom: 10px; margin-bottom: 18px; }
+  section h3 { font-size: 17px; color: #283593; margin: 22px 0 10px; }
+  section h4 { font-size: 14.5px; color: #37474f; margin: 16px 0 6px; }
+
+  code { font-family: "SF Mono","Fira Code","Consolas",monospace; font-size: 13px; background: var(--code-bg); padding: 2px 6px; border-radius: 3px; color: #37474f; }
+  pre { background: #263238; color: #eeffff; border-radius: var(--r); padding: 14px 20px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; margin: 12px 0; }
+  pre .kw { color: #c792ea; } pre .fn { color: #82aaff; } pre .str { color: #c3e88d; } pre .cm { color: #546e7a; font-style: italic; } pre .num { color: #f78c6c; }
+  .diagram { background: #fafbfc; border: 1px solid var(--border); border-radius: var(--r); padding: 18px 22px; margin: 14px 0; font-family: "SF Mono","Fira Code","Consolas",monospace; font-size: 12px; line-height: 1.7; white-space: pre; overflow-x: auto; }
+
+  .tbl-wrap { overflow-x: auto; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 600px; }
+  thead th { text-align: left; padding: 10px 12px; background: #eceff1; color: #455a64; font-weight: 600; font-size: 12px; text-transform: uppercase; border-bottom: 2px solid #cfd8dc; white-space: nowrap; }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  tbody tr:hover td { background: #fafbfc; }
+
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge.ok { background: #e8f5e9; color: #2e7d32; }
+  .badge.warn{ background: #fff3e0; color: #e65100; }
+  .badge.err{ background: #ffebee; color: #c62828; }
+  .badge.info{background: #e3f2fd; color: #1565c0; }
+
+  .callout { border-left: 4px solid; border-radius: 0 var(--r) var(--r) 0; padding: 12px 16px; margin: 14px 0; font-size: 13.5px; }
+  .callout.info { background: #e3f2fd; border-color: #2196f3; }
+  .callout.warn { background: #fff8e1; border-color: #ffc107; }
+  .callout.tip  { background: #e8f5e9; border-color: #4caf50; }
+  .callout.err  { background: #ffebee; border-color: #f44336; }
+
+  .flow-num { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--c0); color: #fff; font-size: 12px; font-weight: 700; align-items: center; justify-content: center; margin-right: 6px; flex-shrink: 0; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } nav.toc ol { columns: 1; } section { padding: 20px 16px; } }
+
+  footer { text-align: center; padding: 24px; color: #90a4ae; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- ═══════════════════════ HEADER ═══════════════════════ -->
+<header>
+  <h1>🤖 HiAgentSystem — 项目代码逻辑梳理</h1>
+  <p class="sub">一个面向软件测试的 AI Agent 平台 &nbsp;|&nbsp; Python / FastAPI / LangChain / LangGraph / Milvus &nbsp;|&nbsp; 生成时间：2026-06-11</p>
+</header>
+
+<!-- ═══════════════════════ TOC ═══════════════════════ -->
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#s1">项目概览与技术栈</a></li>
+    <li><a href="#s2">系统架构总览</a></li>
+    <li><a href="#s3">配置体系（config.yml）</a></li>
+    <li><a href="#s4">Core — Agent 核心框架</a></li>
+    <li><a href="#s5">Agents — 智能体实现</a></li>
+    <li><a href="#s6">Services — 服务编排层</a></li>
+    <li><a href="#s7">Tools — 原子工具层</a></li>
+    <li><a href="#s8">Skills — 技能实现层</a></li>
+    <li><a href="#s9">Web API — FastAPI 应用层</a></li>
+    <li><a href="#s10">KB OpenAPI — 知识库对外接口</a></li>
+    <li><a href="#s11">PPT Generator — PPT 自动生成</a></li>
+    <li><a href="#s12">三条核心数据流</a></li>
+    <li><a href="#s13">目录结构全景</a></li>
+    <li><a href="#s14">设计模式与最佳实践</a></li>
+    <li><a href="#s15">问题与改进方向</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════════════ 1 ═══════════════════════ -->
+<section id="s1">
+  <h2>1. 项目概览与技术栈</h2>
+
+  <p><b>HiAgentSystem</b> 是一个面向软件测试领域的 AI Agent 平台，核心能力包括：</p>
+  <ol style="margin: 12px 0 0 20px; font-size:14px;">
+    <li><b>需求大纲生成</b> — 根据需求文本自动生成 XMind 思维导图（ReAct Agent + SSE 流式）</li>
+    <li><b>缺陷推荐</b> — 上传测试文件 → 提取测试点 → 向量检索匹配历史缺陷</li>
+    <li><b>知识库管理</b> — 批量创建资产库 / 文件上传解析 / 向量检索 / 批量删除（OpenAPI 对外接口）</li>
+    <li><b>前端可视化</b> — Vue 3 + Element Plus，含 14+ 页面（大纲生成、缺陷推荐、知识库问答、用例管理等）</li>
+  </ol>
+
+  <div class="two-col" style="margin-top:14px;">
+    <div>
+      <h4>后端技术栈</h4>
+      <table><tbody>
+        <tr><td><b>Web 框架</b></td><td>FastAPI + Uvicorn</td></tr>
+        <tr><td><b>AI Agent</b></td><td>LangChain + LangGraph (ReAct)</td></tr>
+        <tr><td><b>LLM</b></td><td>通义千问 qwen-turbo（DashScope API）</td></tr>
+        <tr><td><b>向量数据库</b></td><td>Milvus（混合检索 + BM25 + RRF）</td></tr>
+        <tr><td><b>Embedding</b></td><td>text-embedding-v3（1024维）</td></tr>
+      </tbody></table>
+    </div>
+    <div>
+      <h4>前端技术栈</h4>
+      <table><tbody>
+        <tr><td><b>框架</b></td><td>Vue 3（Options API）</td></tr>
+        <tr><td><b>UI 库</b></td><td>Element Plus</td></tr>
+        <tr><td><b>构建工具</b></td><td>Vite</td></tr>
+        <tr><td><b>路由</b></td><td>Vue Router（嵌套路由）</td></tr>
+        <tr><td><b>通信</b></td><td>Fetch API + SSE（EventSource）</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 2 ═══════════════════════ -->
+<section id="s2">
+  <h2>2. 系统架构总览</h2>
+
+  <div class="diagram">
+┌──────────────────────────────────────────────────────────────────────────┐
+│                        Vue 3 前端 (font/)                                 │
+│  ┌────────────┐ ┌───────────────┐ ┌──────────────────────────────────┐  │
+│  │Generate.vue│ │defect_rec.vue │ │  TestAgent (10+ 子页面)           │  │
+│  │需求大纲生成 │ │缺陷推荐        │ │  用例/任务/执行/知识库/报文       │  │
+│  └─────┬──────┘ └──────┬────────┘ └────────────┬─────────────────────┘  │
+│        │ SSE 流式       │ POST                  │ 各独立 fetch           │
+└────────┼───────────────┼──────────────────────┼────────────────────────┘
+         │               │                      │
+         ▼               ▼                      ▼
+┌──────────────────────────────────────────────────────────────────────────┐
+│                   FastAPI 后端 (src/web/app.py :8000)                     │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │ /api/agent/execute          → TestOutlineService (SSE 流式)        │  │
+│  │ /api/agent/defect_recommend → DefectRecommendationService          │  │
+│  │ /api/agent/knowledge_storage → StoreKnowledgeService               │  │
+│  │ /api/agent/download/latest  → 下载 XMind 文件                      │  │
+│  │ /api/agent/status           → Agent 状态查询                       │  │
+│  │ /kb/openApi/testAsse/*      → 知识库 OpenAPI（6 个接口）            │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+└────────────────────────────────┬─────────────────────────────────────────┘
+                                 │
+         ┌───────────────────────┼───────────────────────┐
+         ▼                       ▼                       ▼
+┌─────────────────┐  ┌───────────────────┐  ┌──────────────────────┐
+│ TestOutline     │  │ DefectRecommend   │  │ StoreKnowledge       │
+│ Service         │  │ ationService      │  │ Service              │
+│ (Agent + ReAct) │  │ (解析→提取→匹配)   │  │ (解析→嵌入→入库)      │
+└────────┬────────┘  └────────┬──────────┘  └──────────┬───────────┘
+         │                    │                         │
+         ▼                    ▼                         ▼
+┌──────────────────────────────────────────────────────────────────────────┐
+│                        Skills / Tools 层                                  │
+│  ┌──────────┐ ┌───────────┐ ┌───────────┐ ┌───────────┐ ┌────────────┐ │
+│  │XMind     │ │Embedding  │ │Milvus     │ │Retrieval  │ │File Parse  │ │
+│  │Skill     │ │Tools      │ │Tools      │ │Tools(RAG) │ │Tools       │ │
+│  └──────────┘ └───────────┘ └───────────┘ └───────────┘ └────────────┘ │
+└────────────────────────────────┬─────────────────────────────────────────┘
+                                 │
+         ┌───────────────────────┼───────────────────────┐
+         ▼                       ▼                       ▼
+┌─────────────────┐  ┌───────────────────┐  ┌──────────────────────┐
+│ Milvus DB       │  │ Embedding Service │  │ DashScope LLM        │
+│ (向量数据库)     │  │ (1024维向量)       │  │ (qwen-turbo)         │
+└─────────────────┘  └───────────────────┘  └──────────────────────┘</div>
+</section>
+
+<!-- ═══════════════════════ 3 ═══════════════════════ -->
+<section id="s3">
+  <h2>3. 配置体系（config.yml）</h2>
+
+  <p>项目通过单一的 <code>config.yml</code> 集中管理所有外部依赖配置，共 5 个配置块：</p>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>配置块</th><th>关键字段</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>Log</code></td>
+        <td>log_dir, filename, level, rotation, console</td>
+        <td>日志输出策略：按天切分（D），保留 180 天，同时输出到控制台</td>
+      </tr>
+      <tr>
+        <td><code>Database</code></td>
+        <td>url=127.0.0.1:19530, token, db_name=default</td>
+        <td>Milvus 向量数据库连接（本地开发环境）</td>
+      </tr>
+      <tr>
+        <td><code>LLM</code></td>
+        <td>url=dashscope, model=qwen-turbo, api_key</td>
+        <td>通义千问 LLM（OpenAI 兼容协议），temperature=0, max_tokens=4096</td>
+      </tr>
+      <tr>
+        <td><code>local_embedding</code></td>
+        <td>backend=dashscope, embedding_model=text-embedding-v3, dim=1024</td>
+        <td>Embedding 服务，支持本地部署 / DashScope 双后端切换</td>
+      </tr>
+      <tr>
+        <td><code>FileUrl</code></td>
+        <td>base_dir=files</td>
+        <td>文件输出基目录（XMind、临时 Excel 等）</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout info">
+    <b>设计要点：</b><code>local_embedding.backend</code> 字段（local / dashscope）实现了双后端运行时切换。DashScope 模式使用 OpenAI 兼容的 <code>/embeddings</code> 接口（Bearer Token 鉴权），Local 模式使用自定义 <code>{"texts": [...]}</code> 协议。代码通过 <code>if backend == "dashscope"</code> 分支自动适配。
+  </div>
+</section>
+
+<!-- ═══════════════════════ 4 ═══════════════════════ -->
+<section id="s4">
+  <h2>4. Core — Agent 核心框架（src/core/）</h2>
+
+  <h3>4.1 agent_base.py — BaseAgent 基类</h3>
+  <p>所有 Agent 的统一基类，封装了 LangGraph 的 <b>ReAct（Reasoning + Acting）循环</b>。</p>
+
+  <div class="diagram">
+初始化流程:
+  ① 读取 config.yml → LLM 配置（模型名、API 地址、密钥）
+  ② init_chat_model(model_provider="openai") → 创建 ChatOpenAI 实例 (temperature=0, max_tokens=4096)
+  ③ MemorySaver() → 创建检查点存储器（跨轮次记忆）
+  ④ create_react_agent(model, tools, checkpointer) → 创建 ReAct Agent 引擎
+
+调用方式:
+  invoke(user_input, history) → 同步执行，返回最终 AIMessage
+  stream(user_input, history) → 流式执行，逐步 yield 消息块
+
+消息构造（手动注入 System Prompt）:
+  [SystemMessage] → [历史 HumanMessage / AIMessage] → [HumanMessage(user_input)]
+  传入 {"messages": messages, "configurable": {"thread_id": "default"}}</div>
+
+  <p><b>关键设计：</b>不传入 LangGraph 的 <code>prompt</code> 参数（避免与工具参数 schema 冲突），改为手动在消息列表首部插入 <code>SystemMessage</code>。通过 <code>thread_id</code> 配合 <code>MemorySaver</code> 实现同会话跨轮次记忆。</p>
+
+  <h3>4.2 skill_registry.py — 技能注册中心（LazyTool 延迟加载）</h3>
+  <p>实现了<b>元数据与实现分离</b>的工具注册机制：</p>
+
+  <div class="diagram">
+SkillRegistry(config_path):
+  ├── _load_manifest()       → 读取 YAML 技能清单，验证依赖关系
+  ├── get_tools_by_tags()    → 按标签过滤，返回 LazyTool 列表
+  ├── _build_args_schema()   → 从 YAML 描述文本动态生成 Pydantic Model
+  └── resolve_dependencies() → DFS 拓扑排序，计算技能加载顺序
+
+LazyTool (继承 LangChain BaseTool):
+  ├── __init__() → 仅注册元数据（name, description, args_schema）
+  ├── _run()     → importlib.import_module() 动态导入 → 真正执行
+  └── _arun()    → 异步委托同步 _run()</div>
+
+  <p><b>核心价值：</b>Agent 启动时只加载工具元数据（名称 + 描述 + 参数 Schema），LLM 决定调用时才 <code>importlib</code> 动态导入实际模块。减少启动开销，避免加载用不到的代码。</p>
+  <p><b>参数 Schema 推断：</b>YAML 里不写类型注解，靠参数描述文字自动推断：含 "string" → <code>str</code>，含 "object/dict" → <code>dict</code>，含 "int" → <code>int</code>，含 "required" → 必填。</p>
+</section>
+
+<!-- ═══════════════════════ 5 ═══════════════════════ -->
+<section id="s5">
+  <h2>5. Agents — 智能体实现（src/agents/）</h2>
+
+  <h3>5.1 test_outline_agent.py — 测试大纲生成 Agent</h3>
+  <p>继承 <code>BaseAgent</code>，固定 name=<code>"TestOutlineAgent"</code>，挂载 3 个工具：</p>
+  <table>
+    <thead><tr><th>工具名</th><th>来源</th><th>功能</th></tr></thead>
+    <tbody>
+      <tr><td><code>xmind_converter_json_to_xmind</code></td><td>SkillRegistry（xmind_skill.yml → LazyTool）</td><td>JSON 结构 → XMind 文件</td></tr>
+      <tr><td><code>xmind_converter_xmind_to_json</code></td><td>SkillRegistry（xmind_skill.yml → LazyTool）</td><td>XMind 文件 → JSON 结构</td></tr>
+      <tr><td><code>check_file_exists</code></td><td>手动追加（file_utils_tools）</td><td>验证文件是否生成</td></tr>
+    </tbody>
+  </table>
+
+  <p>Agent 被 System Prompt 约束执行 4 步工作流：① 分析需求 → ② 规划结构 → ③ <b>必须调用 json_to_xmind</b> 生成文件 → ④ <b>必须调用 check_file_exists</b> 验证。</p>
+
+  <h3>5.2 test_agent.py（src/RAG/）</h3>
+  <p>非 Agent 类，纯粹的 LLM 连通性调试脚本，测试通义千问 API 可用性。</p>
+</section>
+
+<!-- ═══════════════════════ 6 ═══════════════════════ -->
+<section id="s6">
+  <h2>6. Services — 服务编排层（src/services/）</h2>
+
+  <h3>6.1 test_outline_service.py — 测试大纲服务（核心服务）</h3>
+  <div class="diagram">
+initialize():
+  SkillRegistry("xmind_skill.yml") → 获取 xmind 标签工具 → +check_file_exists
+  → BaseAgent(name="TestOutlineAgent", tools, system_prompt)
+
+stream_execute(task_input):
+  ① ensure Agent 已初始化（延迟初始化）
+  ② 在后台 daemon 线程中运行 agent.stream()
+  ③ queue.Queue 桥接 同步生成器 → 异步生成器
+  ④ 消息过滤：跳过 HumanMessage / SystemMessage / ToolMessage
+  ⑤ SSE 事件发射:
+     • tool_call → 通知前端正在调用哪个工具
+     • token    → 流式输出 LLM 文本
+     • done     → 生成完成
+     • error    → 异常信息</div>
+
+  <p><b>关键设计模式：</b>同步生成器 + 子线程 + Queue → 包装成异步生成器，适配 FastAPI <code>StreamingResponse</code> 的 SSE 接口。这是 Python 生态中"同步无法改异步"的经典桥接方案。</p>
+
+  <h3>6.2 defect_recommendation_service.py — 缺陷推荐服务</h3>
+  <div class="diagram">
+文件路径 (.xlsx)
+  → parse_file()              ← file_parse_tools (解析 Excel → records)
+  → extract_transactions()    ← transaction_extract (提取"测试项 | 测试点"文本)
+  → match_transactions()      ← retrieval_tools (embed_texts → retrieve_by_group → Milvus 混合检索)
+  → 推荐结果 [{query_text, results: [{text, score, collection_name}]}]</div>
+
+  <h3>6.3 store_knowledge_service.py — 知识入库服务</h3>
+  <div class="diagram">
+文件路径 + type(1/2/3)
+  → parse_file()              ← 解析 Excel → records
+  → build_embeddings()
+    → embed_texts()           ← 文本 → 1024 维向量
+    → build_milvus_entities() ← 组装 Milvus 实体（MD5 去重 ID）
+    → upsert_entities_by_type()← 写入对应集合（kb_risk / kb_test_defect / kb_prod_defect）
+  → {record_count, vector_count, upsert_count}</div>
+
+  <p>type 映射：<code>1→risk（风险知识），2→test_defect（测试缺陷），3→prod_defect（生产缺陷）</code>。每类对应一个独立的 Milvus 集合。</p>
+</section>
+
+<!-- ═══════════════════════ 7 ═══════════════════════ -->
+<section id="s7">
+  <h2>7. Tools — 原子工具层（src/tools/）</h2>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>工具文件</th><th>核心函数</th><th>功能</th><th>关键技术点</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>embedding_tools.py</code></td>
+        <td><code>embed_texts(texts)</code></td>
+        <td>文本 → 1024 维向量</td>
+        <td>支持 DashScope / Local 双后端；分批处理（batch_size=8）；容错过滤异常向量</td>
+      </tr>
+      <tr>
+        <td><code>milvus_tools.py</code></td>
+        <td><code>build_milvus_entities()</code><br><code>ensure_collection_by_type()</code><br><code>upsert_entities_by_type()</code></td>
+        <td>Milvus CRUD + Schema 管理</td>
+        <td>自动建表（VARCHAR主键+FLOAT_VECTOR+BM25稀疏+JSON元数据）；MD5去重；批量upsert（1000条/批）；旧数据保留created_time</td>
+      </tr>
+      <tr>
+        <td><code>retrieval_tools.py</code></td>
+        <td><code>retrieve_by_group()</code><br><code>_run_hybrid_search()</code><br><code>_rerank_scores()</code></td>
+        <td>RAG 检索管线</td>
+        <td>混合检索（Dense+BM25）→ RRF 融合 → 分数过滤 → BGE-Reranker 重排 → TopK 截断</td>
+      </tr>
+      <tr>
+        <td><code>file_parse_tools.py</code></td>
+        <td><code>parse_xlsx_file()</code></td>
+        <td>Excel 解析</td>
+        <td>逐 sheet 逐行读取 → {source_file, sheet_name, row_index, data}</td>
+      </tr>
+      <tr>
+        <td><code>transaction_extract_tools.py</code></td>
+        <td><code>extract_transactions()</code></td>
+        <td>测试点提取</td>
+        <td>从 record 中提取"测试点名称"+"测试点目录"</td>
+      </tr>
+      <tr>
+        <td><code>file_utils_tools.py</code></td>
+        <td><code>check_file_exists()</code></td>
+        <td>文件存在性检查</td>
+        <td>Agent 验证 XMind 是否生成成功</td>
+      </tr>
+      <tr>
+        <td><code>fastapi_tools.py</code></td>
+        <td><code>setup_offline_swagger()</code></td>
+        <td>离线 Swagger UI</td>
+        <td>本地静态文件替代 CDN，内网无外网也能用</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>7.1 RAG 检索核心管线（retrieval_tools.py 详解）</h3>
+  <div class="diagram">
+用户 Query
+  ├─ BM25 稀疏检索（query_text → sparse field, BM25 打分）
+  └─ Dense 稠密检索（query_vector → vector field, COSINE 相似度）
+         │
+         ▼
+  【RRF 融合】k=60，合并两份榜单 → 统一粗排候选文档
+         │
+         ▼
+  【分数过滤】score ≥ score_threshold（默认 0.0）
+         │
+         ▼
+  【可选 Rerank】调用本地 Rerank 模型 → 精细打分重新排序
+         │
+         ▼
+  【TopK 截断】取前 top_k 条 → 返回 [{text, score, collection_name, rank}]</div>
+
+  <p><b>容错策略：</b>优先混合检索，失败则回退到纯稠密检索。Rerank 支持 3 种不同接口返回格式（<code>scores</code> / <code>data.scores</code> / <code>order[]</code>），3 个端点轮询容错（<code>/v1/rerank</code> → <code>/api/rerank</code> → <code>/rerank</code>）。</p>
+</section>
+
+<!-- ═══════════════════════ 8 ═══════════════════════ -->
+<section id="s8">
+  <h2>8. Skills — 技能实现层（src/skills/）</h2>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>技能</th><th>文件</th><th>核心函数</th><th>功能</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>XMind</td>
+        <td><code>general/xmind/xmind_skill.py</code></td>
+        <td><code>xmind_to_json()</code><br><code>json_to_xmind()</code></td>
+        <td>递归解析 .xmind → JSON 树；JSON 树 → 构建思维导图 → 保存 .xmind</td>
+      </tr>
+      <tr>
+        <td>文件解析</td>
+        <td><code>general/file_parse/file_parser.py</code></td>
+        <td><code>parse_file()</code></td>
+        <td>按扩展名路由解析器（目前仅 .xlsx），委托 file_parse_tools</td>
+      </tr>
+      <tr>
+        <td>知识库构建</td>
+        <td><code>general/knowledge_base_build/kb_build.py</code></td>
+        <td><code>build_embeddings()</code></td>
+        <td>records → 拼文本 → embed → 组装实体 → Milvus upsert</td>
+      </tr>
+      <tr>
+        <td>交易提取</td>
+        <td><code>general/transaction_skills/transaction_extract.py</code></td>
+        <td><code>extract_transactions_from_records()</code></td>
+        <td>从 record.data 提取"测试点名称：{name} | 测试点目录：{dir}"</td>
+      </tr>
+      <tr>
+        <td>交易匹配</td>
+        <td><code>general/transaction_skills/transaction_match.py</code></td>
+        <td><code>match_transactions()</code></td>
+        <td>embed_texts → retrieve_by_group → 返回带 scores 的匹配结果</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>8.1 Skills 配置体系（src/skills/config/）</h3>
+  <div class="two-col">
+    <div>
+      <h4>xmind_skill.yml — 技能注册清单</h4>
+      <pre>skills:
+  - name: xmind_converter
+    tags: [xmind, general]
+    module_path: src.skills.general.xmind.xmind_skill
+    functions:
+      - name: xmind_to_json
+        args_schema:
+          file_path: string (required)
+      - name: json_to_xmind
+        args_schema:
+          json_data: object (required)
+          file_name: string (required)</pre>
+    </div>
+    <div>
+      <h4>retrieval_config.yml — 检索策略</h4>
+      <pre>defect_recommendation_retrieval:
+  target_collections:
+    - kb_risk
+  retrieval_params:
+    top_k: 20
+  rerank:
+    enabled: true
+    top_k_after_rerank: 10</pre>
+    </div>
+  </div>
+  <div style="margin-top:14px;">
+    <h4>milvus_collections_config.yml — 集合 Schema</h4>
+    <p>定义了 4 个集合类型（risk / test_defect / prod_defect / asset），每个集合 6 个字段：<code>id</code>（VARCHAR 主键）+ <code>vector</code>（FLOAT_VECTOR 1024 维 COSINE）+ <code>text</code>（VARCHAR 中文分词 倒排索引）+ <code>sparse</code>（SPARSE_FLOAT_VECTOR BM25）+ <code>status</code>（BOOL）+ <code>meta_data</code>（JSON）。text + sparse 配合 Milvus 内置 BM25 Function 实现自动稀疏向量生成。</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════ 9 ═══════════════════════ -->
+<section id="s9">
+  <h2>9. Web API — FastAPI 应用层（src/web/）</h2>
+
+  <h3>9.1 app.py — 主应用（9 个端点）</h3>
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>端点</th><th>方法</th><th>功能</th><th>响应类型</th><th>状态</th></tr></thead>
+    <tbody>
+      <tr><td><code>/api/agent/execute</code></td><td>POST</td><td>需求大纲生成</td><td>SSE 流式</td><td><span class="badge ok">已实现</span></td></tr>
+      <tr><td><code>/api/agent/download/latest</code></td><td>GET</td><td>下载最新 XMind 文件</td><td>FileResponse</td><td><span class="badge ok">已实现</span></td></tr>
+      <tr><td><code>/api/agent/status</code></td><td>GET</td><td>查询 Agent 状态</td><td>JSON</td><td><span class="badge ok">已实现</span></td></tr>
+      <tr><td><code>/api/agent/knowledge_storage</code></td><td>POST</td><td>知识入库</td><td>JSON</td><td><span class="badge ok">已实现</span></td></tr>
+      <tr><td><code>/api/agent/defect_recommendation</code></td><td>POST</td><td>缺陷推荐</td><td>JSON</td><td><span class="badge ok">已实现</span></td></tr>
+      <tr><td><code>/api/agent/case_recommendation</code></td><td>POST</td><td>用例推荐</td><td>—</td><td><span class="badge warn">Stub</span></td></tr>
+      <tr><td><code>/api/agent/case_revision</code></td><td>POST</td><td>用例修订</td><td>—</td><td><span class="badge warn">Stub</span></td></tr>
+      <tr><td><code>/api/agent/case_supplement</code></td><td>POST</td><td>用例补充</td><td>—</td><td><span class="badge warn">Stub</span></td></tr>
+      <tr><td><code>/api/health</code></td><td>GET</td><td>健康检查</td><td>JSON</td><td><span class="badge ok">已实现</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>9.2 中间件配置</h3>
+  <ul>
+    <li><b>CORS：</b>允许所有来源（<code>allow_origins=["*"]</code>），允许所有方法和头</li>
+    <li><b>离线 Swagger：</b>通过 <code>setup_offline_swagger()</code> 将 Swagger UI 的 JS/CSS 替换为本地静态文件，解决内网无法访问 CDN 的问题</li>
+    <li><b>知识库路由：</b><code>app.include_router(kb_openapi_router)</code> 挂载 6 个 OpenAPI 接口</li>
+  </ul>
+</section>
+
+<!-- ═══════════════════════ 10 ═══════════════════════ -->
+<section id="s10">
+  <h2>10. KB OpenAPI — 知识库对外接口（src/web/kb_openapi_routes.py）</h2>
+
+  <p>前缀 <code>/kb/openApi/testAsse</code>，6 个 POST 接口，统一使用 <code>JsonResult{success, code, message, result, e}</code> 响应格式。</p>
+
+  <div class="tbl-wrap">
+  <table>
+    <thead><tr><th>接口</th><th>Content-Type</th><th>限流</th><th>核心功能</th><th>批量策略</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>/createAssets</code></td>
+        <td>application/json</td>
+        <td>50个/次, 10QPS</td>
+        <td>批量创建资产库节点</td>
+        <td>部分失败 → successList + failList</td>
+      </tr>
+      <tr>
+        <td><code>/uploadFiles</code></td>
+        <td>multipart/form-data</td>
+        <td>20个/次, 30QPS</td>
+        <td>批量上传 + 解析文件</td>
+        <td>部分失败 → message 写明失败数</td>
+      </tr>
+      <tr>
+        <td><code>/status</code></td>
+        <td>application/json</td>
+        <td>30个/次, 10QPS</td>
+        <td>批量查询文件处理状态</td>
+        <td>不存在的 fileId → status=-1</td>
+      </tr>
+      <tr>
+        <td><code>/updateFileByFileId</code></td>
+        <td>multipart/form-data</td>
+        <td>1个/次, 5QPS</td>
+        <td>单文件替换 + 重新解析</td>
+        <td>不适用（单文件）</td>
+      </tr>
+      <tr>
+        <td><code>/search</code></td>
+        <td>application/json</td>
+        <td>kbIds≤5, 5QPS</td>
+        <td>多模式向量检索</td>
+        <td>dense / sparse / hybrid + rerank</td>
+      </tr>
+      <tr>
+        <td><code>/deleteFiles</code></td>
+        <td>application/json</td>
+        <td>20个/次, 10QPS</td>
+        <td>批量删除文件</td>
+        <td>部分成功 → result 字符串</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>10.1 状态码体系</h3>
+  <table>
+    <thead><tr><th>状态值</th><th>含义</th><th>阶段</th><th>状态值</th><th>含义</th><th>阶段</th></tr></thead>
+    <tbody>
+      <tr><td><code>0</code></td><td>待处理</td><td>初始</td><td><code>12</code></td><td>待解析</td><td>解析</td></tr>
+      <tr><td><code>1</code></td><td>上传失败</td><td>上传</td><td><code>15</code></td><td>解析中</td><td>解析</td></tr>
+      <tr><td><code>3</code></td><td>待转换</td><td>转换</td><td><code>18</code></td><td>解析失败</td><td>解析</td></tr>
+      <tr><td><code>6</code></td><td>转换中</td><td>转换</td><td><code>22</code></td><td>处理成功</td><td>完成</td></tr>
+      <tr><td><code>9</code></td><td>转换失败</td><td>转换</td><td><code>-1</code></td><td>文件不存在</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.2 测试覆盖</h3>
+  <p><code>kb/openapi/test_api.py</code> 提供 31 个测试用例，使用 FastAPI <code>TestClient</code> 进程内测试，覆盖 6 个接口的正常 + 参数错误 + 业务异常场景。分为三类：<span class="badge ok">成功 14</span> <span class="badge warn">部分失败 2</span> <span class="badge err">错误 15</span>。</p>
+</section>
+
+<!-- ═══════════════════════ 11 ═══════════════════════ -->
+<section id="s11">
+  <h2>11. PPT Generator — PPT 自动生成（PPT_generator/）</h2>
+
+  <p>独立工具模块，自动生成 11 页 <b>HiAgentSystem 项目介绍 PPT</b>。基于 python-pptx 库，采用<b>数据与绘图分离</b>的架构：</p>
+
+  <div class="diagram">
+PPT_generator/
+├── main.py              ← 入口：创建 Presentation → 按序调用所有 builder → 保存文件
+├── config.py            ← 配色方案、PPT 尺寸、字体等全局常量
+├── utils.py             ← add_bg / add_rect / add_textbox 等 7 个通用绘图函数
+├── data/project_info.py ← 所有幻灯片的文本/数据内容（与绘图逻辑分离）
+├── slides/              ← 11 个 build(prs) 函数，每个负责一页幻灯片
+│   ├── cover.py         → 封面
+│   ├── overview.py      → 项目概览
+│   ├── architecture.py  → 系统架构
+│   ├── agent_core.py    → Agent 核心架构
+│   ├── outline_flow.py  → 需求大纲生成流程
+│   ├── rag_retrieval.py → 知识库 & RAG 检索
+│   ├── tools_skills.py  → 工具 & Skill 体系
+│   ├── api_frontend.py  → API 接口 & 前端交互
+│   ├── directory.py     → 项目目录结构
+│   ├── highlights.py    → 设计亮点 & 改进方向
+│   └── summary.py       → 总结
+└── output/              → HiAgentSystem_项目介绍.pptx</div>
+</section>
+
+<!-- ═══════════════════════ 12 ═══════════════════════ -->
+<section id="s12">
+  <h2>12. 三条核心数据流</h2>
+
+  <h3>流程 1：需求大纲生成</h3>
+  <div class="diagram">
+用户需求文本
+  → FastAPI POST /api/agent/execute
+  → TestOutlineService.stream_execute()
+  → BaseAgent.stream() [ReAct Agent: 思考 → 工具调用 → 结果 → 再思考]
+  → LLM (qwen-turbo) 推理
+  → 调用 xmind_converter_json_to_xmind 工具
+  → 生成 files/xmind/*.xmind
+  → 调用 check_file_exists 验证
+  → SSE 流式返回结果（tool_call → token → token → ... → done）
+  → 前端 Generate.vue 实时展示 + 下载按钮</div>
+
+  <h3>流程 2：缺陷推荐</h3>
+  <div class="diagram">
+文件路径 (.xlsx)
+  → FastAPI POST /api/agent/defect_recommendation
+  → DefectRecommendationService.recommend()
+  → parse_file() → [{source_file, sheet_name, row_index, data}]
+  → extract_transactions_from_records() → ["测试项：XXX | 测试点：YYY", ...]
+  → match_transactions(config_group="defect_recommendation_retrieval")
+    → embed_texts() → 1024 维查询向量
+    → retrieve_by_group() → 跨 kb_risk 集合混合检索
+      → _run_hybrid_search (BM25 + Dense) → RRF 融合
+      → _rerank_scores → BGE-Reranker 重排 → Top10
+  → [{query_text, results: [{text, score, collection_name}, ...]}]</div>
+
+  <h3>流程 3：知识入库</h3>
+  <div class="diagram">
+文件路径 + type(1/2/3) + status
+  → FastAPI POST /api/agent/knowledge_storage
+  → StoreKnowledgeService.store()
+  → parse_file() → records
+  → build_embeddings(type_name, status)
+    → embed_texts() → 1024 维向量
+    → build_milvus_entities()
+      → _build_text() → "key: value\n" 拼接
+      → _build_id() → MD5(type|text)
+      → 组装 entity: {id, vector, text, status, meta_data, sparse}
+    → upsert_entities_by_type()
+      → ensure_collection_by_type() → 自动建表
+      → _load_existing_created_time() → 保留旧数据创建时间
+      → 批量 upsert（1000条/批）
+  → {file_path, type, record_count, vector_count, upsert_count}</div>
+</section>
+
+<!-- ═══════════════════════ 13 ═══════════════════════ -->
+<section id="s13">
+  <h2>13. 目录结构全景</h2>
+
+  <div class="diagram">
+HiAgentSystem/
+├── config.yml                     ← 全局配置（LLM / Milvus / Embedding / Log）
+├── requirements.txt               ← Python 依赖
+├── README.md / README_skill.md    ← 项目文档
+│
+├── src/                           ← ========== 后端源码 ==========
+│   ├── core/                      ← Agent 核心框架
+│   │   ├── agent_base.py          ← BaseAgent（LangGraph ReAct 引擎）
+│   │   └── skill_registry.py      ← SkillRegistry（LazyTool 懒加载）
+│   ├── agents/                    ← 智能体实现
+│   │   └── test_outline_agent.py  ← 测试大纲 Agent
+│   ├── services/                  ← 服务编排层
+│   │   ├── __init__.py            ← 模块导出
+│   │   ├── test_outline_service.py← SSE 流式服务（核心）
+│   │   ├── defect_recommendation_service.py ← 缺陷推荐
+│   │   └── store_knowledge_service.py       ← 知识入库
+│   ├── tools/                     ← 原子工具层
+│   │   ├── embedding_tools.py     ← 文本向量化
+│   │   ├── milvus_tools.py        ← Milvus CRUD + Schema
+│   │   ├── retrieval_tools.py     ← RAG 混合检索 + Rerank
+│   │   ├── file_parse_tools.py    ← Excel 解析
+│   │   ├── transaction_extract_tools.py ← 测试点提取
+│   │   ├── file_utils_tools.py    ← 文件系统操作
+│   │   └── fastapi_tools.py       ← 离线 Swagger
+│   ├── skills/                    ← 技能实现层
+│   │   ├── config/                ← 3 个 YAML 配置文件
+│   │   │   ├── xmind_skill.yml    ← 技能注册清单
+│   │   │   ├── retrieval_config.yml← 检索策略配置
+│   │   │   └── milvus_collections_config.yml ← 集合 Schema
+│   │   └── general/               ← 5 个技能模块
+│   │       ├── xmind/xmind_skill.py
+│   │       ├── file_parse/file_parser.py
+│   │       ├── knowledge_base_build/kb_build.py
+│   │       └── transaction_skills/
+│   ├── web/                       ← FastAPI 应用层
+│   │   ├── app.py                 ← 主应用（9 端点 + CORS + Swagger）
+│   │   └── kb_openapi_routes.py   ← 知识库 OpenAPI（6 接口）
+│   ├── models/                    ← Pydantic 数据模型
+│   │   └── kb_openapi_models.py
+│   ├── prompts/                   ← System Prompt 模板
+│   ├── RAG/                       ← LLM 连通性测试脚本
+│   ├── tests/                     ← 单元测试
+│   ├── schema/                    ← JSON Schema
+│   └── tmp/                       ← 临时脚本（Neo4j 数据导入）
+│
+├── kb/openapi/                    ← ====== 知识库 API 测试与文档 ======
+│   ├── test_api.py                ← 31 个连通性测试（TestClient）
+│   └── kd-openApi.md              ← API 接口文档
+│
+├── PPT_generator/                 ← ====== PPT 生成工具 ======
+│   ├── main.py                    ← 入口
+│   ├── config.py / utils.py       ← 全局配置 + 绘图工具
+│   ├── data/project_info.py       ← 幻灯片数据
+│   ├── slides/ (11 个 .py)        ← 每页一个 builder
+│   └── output/                    ← PPT 输出目录
+│
+├── font/                          ← ====== Vue 3 前端 ======
+│   └── src/views/                 ← 14+ 页面组件
+│
+├── files/                         ← ====== 运行时数据 ======
+│   ├── xmind/                     ← 生成的 XMind 文件
+│   └── xlsx/                      ← 上传的 Excel 文件
+│
+└── logs/                          ← 日志文件</div>
+</section>
+
+<!-- ═══════════════════════ 14 ═══════════════════════ -->
+<section id="s14">
+  <h2>14. 设计模式与最佳实践</h2>
+
+  <table>
+    <thead><tr><th>模式</th><th>体现位置</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>ReAct Agent</b></td>
+        <td>agent_base.py</td>
+        <td>LangGraph create_react_agent：LLM 自主决策思考→行动→观察循环</td>
+      </tr>
+      <tr>
+        <td><b>Lazy Loading</b></td>
+        <td>skill_registry.py</td>
+        <td>工具元数据与实现分离，importlib 运行时按需导入</td>
+      </tr>
+      <tr>
+        <td><b>SSE 流式输出</b></td>
+        <td>test_outline_service.py</td>
+        <td>同步生成器 + daemon 线程 + Queue → 异步生成器桥接</td>
+      </tr>
+      <tr>
+        <td><b>混合检索 + 重排</b></td>
+        <td>retrieval_tools.py</td>
+        <td>Dense + BM25 → RRF 融合 → Rerank 精排，3 级渐进式过滤</td>
+      </tr>
+      <tr>
+        <td><b>乐观批量处理</b></td>
+        <td>kb_openapi_routes.py</td>
+        <td>批量操作中部分条目失败不影响其他条目，HTTP 200 + failList</td>
+      </tr>
+      <tr>
+        <td><b>幂等性保证</b></td>
+        <td>createAssets / deleteFiles</td>
+        <td>重复创建/删除不报错，调用方可安全重试</td>
+      </tr>
+      <tr>
+        <td><b>配置驱动</b></td>
+        <td>全局</td>
+        <td>config.yml + 3 个 YAML 技能配置，修改配置无需改代码</td>
+      </tr>
+      <tr>
+        <td><b>动态 Schema 推断</b></td>
+        <td>skill_registry.py</td>
+        <td>从 YAML 文字描述自动推断参数类型，动态生成 Pydantic Model</td>
+      </tr>
+      <tr>
+        <td><b>双后端切换</b></td>
+        <td>embedding_tools.py</td>
+        <td>backend=dashscope/local 运行时切换，兼容不同部署环境</td>
+      </tr>
+      <tr>
+        <td><b>进程内测试</b></td>
+        <td>test_api.py</td>
+        <td>TestClient 不经过网络，零依赖 pytest/unittest，纯 assert</td>
+      </tr>
+      <tr>
+        <td><b>DFS 拓扑排序</b></td>
+        <td>skill_registry.py</td>
+        <td>resolve_dependencies() 计算技能加载顺序，保证依赖在前</td>
+      </tr>
+      <tr>
+        <td><b>数据与视图分离</b></td>
+        <td>PPT_generator/</td>
+        <td>data/project_info.py 存数据，slides/*.py 管绘图，各司其职</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════════ 15 ═══════════════════════ -->
+<section id="s15">
+  <h2>15. 问题与改进方向</h2>
+
+  <h3>⚠️ 已知问题</h3>
+  <table>
+    <thead><tr><th>问题</th><th>影响</th><th>建议</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>3 个 Stub 端点</b></td>
+        <td>case_recommendation / revision / supplement 返回 None</td>
+        <td>实现或移除，避免前端调用时出现空响应</td>
+      </tr>
+      <tr>
+        <td><b>API Key 硬编码</b></td>
+        <td>config.yml 中 DashScope API Key 明文暴露</td>
+        <td>使用环境变量或 .env 文件管理敏感信息</td>
+      </tr>
+      <tr>
+        <td><b>前端地址硬编码</b></td>
+        <td>三套不同后端地址（localhost / 38.62.87.88 / 192.168.0.87）散落各处</td>
+        <td>统一为 API 基础路径配置（.env / config.js）</td>
+      </tr>
+      <tr>
+        <td><b>无全局状态管理</b></td>
+        <td>前端没有 Vuex/Pinia，跨组件状态共享困难</td>
+        <td>引入 Pinia 管理应用级状态</td>
+      </tr>
+      <tr>
+        <td><b>无统一 HTTP 客户端</b></td>
+        <td>前端各组件各自 fetch，无拦截器/错误处理</td>
+        <td>封装 axios 实例 + 请求/响应拦截器</td>
+      </tr>
+      <tr>
+        <td><b>错误码不一致</b></td>
+        <td>deleteFiles 空列表返回 500（应为 400）</td>
+        <td>统一参数校验 → 400，下游异常 → 500</td>
+      </tr>
+      <tr>
+        <td><b>响应格式不统一</b></td>
+        <td>createAssets 用 JSON Object，deleteFiles 用格式化字符串</td>
+        <td>批量操作统一切换为 {successList, failList} 结构</td>
+      </tr>
+      <tr>
+        <td><b>test_api.py 不可独立运行</b></td>
+        <td>依赖路径注入和 web.app 导入</td>
+        <td>添加 pytest 支持或 Docker 集成测试环境</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>✅ 已做好的地方</h3>
+  <ul>
+    <li><b>ReAct Agent 架构</b> — LLM 自主决策工具调用，灵活性强</li>
+    <li><b>LazyTool 懒加载</b> — 减少 Agent 启动开销</li>
+    <li><b>混合检索 + RRF + Rerank</b> — 三层检索管线，召回质量和排序精度俱佳</li>
+    <li><b>SSE 流式输出</b> — 前端实时展示 Agent 思考过程</li>
+    <li><b>模块化分层</b> — Core → Agent → Service → Tool/Skill 四层分明</li>
+    <li><b>配置驱动</b> — YAML 集中管理，多环境切换方便</li>
+    <li><b>详细的代码注释</b> — agent_base.py / skill_registry.py 等核心模块中文注释丰富</li>
+  </ul>
+</section>
+
+<footer>
+  HiAgentSystem 项目代码逻辑梳理 &nbsp;·&nbsp; 生成自全项目代码阅读 &nbsp;·&nbsp; 2026-06-11
+</footer>
+
+</div>
+</body>
+</html>

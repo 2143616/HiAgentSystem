@@ -121,6 +121,10 @@ const routes = [
                         path: "generate",
                         component: ()=> import('../components/RequirementOutline/Generate.vue'),
                     },
+                    {
+                        path: "defect-recommendation",
+                        component: ()=> import('../components/RequirementOutline/defect_recommendation.vue'),
+                    },
                 ]
             },
             {
